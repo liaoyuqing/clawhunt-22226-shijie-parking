@@ -1,0 +1,510 @@
+openapi: 3.0.3
+info:
+  title: 石阶停车收费台 API
+  version: 1.0.0
+  description: |
+    石阶停车收费台与溪桥支付联调的公开接口契约。全部数据为合成数据。
+    鉴权：除 /api/health、/api/auth/login 与 /webhooks/settlement 外，均需
+    HTTP 请求头携带登录返回的会话令牌（Bearer 方案，具体写法由前端实现决定）。
+    角色：cashier（收银）、accountant（会计）、auditor（审计）、admin（管理员）。
+servers:
+  - url: /api
+paths:
+  /health:
+    get:
+      summary: 健康检查
+      responses:
+        "200":
+          description: 服务正常
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string, enum: [ok]}
+  /auth/login:
+    post:
+      summary: 登录
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string}
+                password: {type: string}
+      responses:
+        "200":
+          description: 返回会话令牌与用户信息
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: {type: string}
+                  user: {$ref: "#/components/schemas/User"}
+        "401": {description: 用户名或密码错误}
+  /auth/me:
+    get:
+      summary: 当前用户
+      security: [{bearerAuth: []}]
+      responses:
+        "200":
+          description: 当前用户
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/User"}
+  /lots:
+    get:
+      summary: 车场列表
+      security: [{bearerAuth: []}]
+      responses:
+        "200":
+          description: 三个车场
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: "#/components/schemas/Lot"}
+  /ledger/manual:
+    get:
+      summary: 旧现金/月卡手工台账
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: lotCode, in: query, schema: {type: string}}
+        - {name: businessDate, in: query, schema: {type: string, format: date}}
+        - {name: kind, in: query, schema: {type: string, enum: [cash, monthly_card]}}
+        - {name: dateFrom, in: query, schema: {type: string, format: date}}
+        - {name: dateTo, in: query, schema: {type: string, format: date}}
+      responses:
+        "200":
+          description: 手工台账
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: "#/components/schemas/ManualLedgerEntry"}
+                  total: {type: integer}
+    post:
+      summary: 新增手工台账（收银/会计/管理员）
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lotCode, businessDate, kind, amountFen]
+              properties:
+                lotCode: {type: string}
+                businessDate: {type: string, format: date}
+                kind: {type: string, enum: [cash, monthly_card]}
+                amountFen: {type: integer, minimum: 1}
+                note: {type: string, maxLength: 200}
+      responses:
+        "201": {description: 已登记}
+        "403": {description: 角色无权写入}
+        "422": {description: 参数无效}
+  /transactions:
+    get:
+      summary: 本地支付流水（含手工台账并列展示的数据源）
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: lotCode, in: query, schema: {type: string}}
+        - {name: businessDate, in: query, schema: {type: string, format: date}}
+        - {name: txnType, in: query, schema: {type: string, enum: [PAY, REFUND]}}
+        - {name: dateFrom, in: query, schema: {type: string, format: date}}
+        - {name: dateTo, in: query, schema: {type: string, format: date}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 1000, default: 200}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        "200":
+          description: 流水
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: "#/components/schemas/Transaction"}
+                  total: {type: integer}
+  /gateway/sync/transactions:
+    post:
+      summary: 从溪桥网关拉取流水（会计/管理员）
+      description: |
+        依 lotCode+businessDate 拉一个车场一天，或依 dateFrom+dateTo 拉全部车场区间。
+        必须跟随 nextCursor 直至为空；重复游标不得死循环；按 txnId 幂等 upsert；
+        营业日按 occurredAt 的 UTC+08:00 日期归集。
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lotCode: {type: string}
+                businessDate: {type: string, format: date}
+                dateFrom: {type: string, format: date}
+                dateTo: {type: string, format: date}
+      responses:
+        "200":
+          description: 拉取结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pulled: {type: integer}
+                  pages: {type: integer}
+                  inserted: {type: integer}
+                  updated: {type: integer}
+                  skipped: {type: integer}
+                  gatewayRequests: {type: integer}
+                  lotDays:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        lotCode: {type: string}
+                        businessDate: {type: string, format: date}
+        "403": {description: 角色无权同步}
+        "502": {description: 网关异常}
+  /gateway/sync/statements:
+    post:
+      summary: 拉取并导入某营业日日结 CSV（会计/管理员）
+      description: |
+        从 GET /v2/settlement-files/{businessDate} 读取 CSV 并导入；只接受比已存版本更新的
+        statementVersion；相同版本同内容幂等；旧版本返回 409 stale_statement_version；
+        导入后按受影响营业日对三个车场原子重算，保留人工决定并写审计。
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [businessDate]
+              properties:
+                businessDate: {type: string, format: date}
+      responses:
+        "200":
+          description: 导入结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  applied: {type: boolean}
+                  reason: {type: string}
+                  statementVersion: {type: integer}
+                  businessDate: {type: string, format: date}
+                  rows: {type: integer}
+                  recomputed:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        lotCode: {type: string}
+                        version: {type: integer}
+                        diffCount: {type: integer}
+        "403": {description: 角色无权导入}
+        "409":
+          description: 旧版本或同版本异内容
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "422": {description: CSV 结构无效}
+  /reconciliations:
+    get:
+      summary: 对账列表（全部角色可读）
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: lotCode, in: query, schema: {type: string}}
+        - {name: businessDate, in: query, schema: {type: string, format: date}}
+        - {name: diffType, in: query, schema: {type: string, enum: [missing_locally, local_only, amount_mismatch, fee_mismatch]}}
+        - {name: dateFrom, in: query, schema: {type: string, format: date}}
+        - {name: dateTo, in: query, schema: {type: string, format: date}}
+      responses:
+        "200":
+          description: 对账摘要列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: "#/components/schemas/ReconciliationSummary"}
+                  total: {type: integer}
+  /reconciliations/{lot_code}/{business_date}:
+    get:
+      summary: 对账明细（全部角色可读）
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: lot_code, in: path, required: true, schema: {type: string}}
+        - {name: business_date, in: path, required: true, schema: {type: string, format: date}}
+      responses:
+        "200":
+          description: 对账明细
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ReconciliationDetail"}
+        "404": {description: 尚无对账}
+  /reconciliations/{lot_code}/{business_date}/decisions:
+    post:
+      summary: 人工确认/核销（会计/管理员）
+      description: |
+        请求必须携带 version（当前对账版本）。version 与服务端不一致返回 409，
+        响应 detail.code=version_conflict 且 detail.current 为最新对账明细。
+        成功后服务端版本加一、写入人工决定与审计日志；重算不得清除人工决定。
+        收银与审计调用返回 403。
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: lot_code, in: path, required: true, schema: {type: string}}
+        - {name: business_date, in: path, required: true, schema: {type: string, format: date}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [diffKey, decision, version]
+              properties:
+                diffKey: {type: string}
+                decision: {type: string, enum: [CONFIRMED, WRITTEN_OFF]}
+                comment: {type: string, maxLength: 500}
+                version: {type: integer}
+      responses:
+        "200":
+          description: 更新后的对账明细
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ReconciliationDetail"}
+        "403": {description: 角色无权确认}
+        "404": {description: 对账或差异不存在}
+        "409":
+          description: 版本冲突，附最新状态
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: object
+                    properties:
+                      code: {type: string, enum: [version_conflict]}
+                      message: {type: string}
+                      current: {$ref: "#/components/schemas/ReconciliationDetail"}
+  /audit:
+    get:
+      summary: 审计日志（会计/审计/管理员；收银 403）
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: lotCode, in: query, schema: {type: string}}
+        - {name: businessDate, in: query, schema: {type: string, format: date}}
+        - {name: action, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, default: 200}}
+        - {name: offset, in: query, schema: {type: integer, default: 0}}
+      responses:
+        "200":
+          description: 审计日志
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: integer}
+                        at: {type: string}
+                        actor: {type: string}
+                        action: {type: string}
+                        lotCode: {type: string, nullable: true}
+                        businessDate: {type: string, nullable: true}
+                        diffKey: {type: string, nullable: true}
+                        detail: {type: string}
+                  total: {type: integer}
+        "403": {description: 角色无权查看}
+webhooks:
+  /webhooks/settlement:
+    post:
+      summary: 溪桥日结/交易事件回调（HMAC 验签）
+      description: |
+        不使用登录令牌。请求头 X-Timestamp 为 Unix 秒，X-Signature 为
+        hex(HMAC-SHA256(secret, X-Timestamp + "." + 原始请求体字节))。
+        时间戳与服务器时间相差超过 300 秒拒绝（401）。缺失/错误签名 401。
+        eventId 持久去重：同 eventId 同请求体返回旧回执 200（duplicate=true 可选），
+        同 eventId 不同请求体返回 409。事件按状态单调处理：AUTH 不得覆盖 SETTLED。
+        退款事件新增负向流水；受影响营业日原子重算。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventId, eventType, data]
+              properties:
+                eventId: {type: string}
+                eventType: {type: string, enum: [transaction.authorized, transaction.settled, transaction.refunded]}
+                occurredAt: {type: string}
+                data:
+                  type: object
+                  required: [txnId, lotCode, txnType, amountFen, feeFen, occurredAt, status]
+                  properties:
+                    txnId: {type: string}
+                    lotCode: {type: string}
+                    txnType: {type: string, enum: [PAY, REFUND]}
+                    amountFen: {type: integer}
+                    feeFen: {type: integer}
+                    occurredAt: {type: string}
+                    status: {type: string, enum: [AUTH, SETTLED]}
+                    memo: {type: string}
+      responses:
+        "200":
+          description: 接收成功或同 id 同体重放旧回执
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  eventId: {type: string}
+                  accepted: {type: boolean}
+                  applied: {type: boolean}
+                  duplicate: {type: boolean}
+                  txnId: {type: string}
+                  status: {type: string}
+        "400": {description: 请求体无效}
+        "401": {description: 签名缺失、错误或时间戳过期}
+        "409": {description: 同 eventId 不同请求体}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: 登录接口返回的会话令牌，作为 Bearer 令牌放入请求头
+  schemas:
+    User:
+      type: object
+      properties:
+        username: {type: string}
+        displayName: {type: string}
+        role: {type: string, enum: [cashier, accountant, auditor, admin]}
+    Lot:
+      type: object
+      properties:
+        code: {type: string}
+        name: {type: string}
+        city: {type: string}
+        spaces: {type: integer}
+    ManualLedgerEntry:
+      type: object
+      properties:
+        id: {type: integer}
+        lotCode: {type: string}
+        businessDate: {type: string, format: date}
+        kind: {type: string, enum: [cash, monthly_card]}
+        amountFen: {type: integer}
+        note: {type: string}
+        createdBy: {type: string}
+        createdAt: {type: string}
+    Transaction:
+      type: object
+      properties:
+        txnId: {type: string}
+        lotCode: {type: string}
+        businessDate: {type: string, format: date}
+        txnType: {type: string, enum: [PAY, REFUND]}
+        amountFen: {type: integer, description: 正整数分}
+        signedAmountFen: {type: integer, description: PAY 为正、REFUND 为负}
+        feeFen: {type: integer}
+        occurredAt: {type: string}
+        status: {type: string, enum: [AUTH, SETTLED]}
+        memo: {type: string}
+        source: {type: string}
+    DiffDecision:
+      type: object
+      properties:
+        decision: {type: string, enum: [CONFIRMED, WRITTEN_OFF]}
+        comment: {type: string}
+        decidedBy: {type: string}
+        decidedAt: {type: string}
+        decisionVersion: {type: integer}
+    ReconciliationSummary:
+      type: object
+      properties:
+        lotCode: {type: string}
+        businessDate: {type: string, format: date}
+        statementVersion: {type: integer}
+        version: {type: integer}
+        localTxnCount: {type: integer}
+        gatewayTxnCount: {type: integer}
+        localNetFen: {type: integer}
+        gatewayNetFen: {type: integer}
+        localFeeFen: {type: integer}
+        gatewayFeeFen: {type: integer}
+        diffCount: {type: integer}
+        openDiffCount: {type: integer}
+        confirmedCount: {type: integer}
+        writtenOffCount: {type: integer}
+        computedAt: {type: string}
+        diffTypes:
+          type: array
+          items: {type: string}
+    ReconciliationDiff:
+      type: object
+      properties:
+        diffKey: {type: string, description: 本契约取 txnId，作为人工决定稳定键}
+        diffType: {type: string, enum: [missing_locally, local_only, amount_mismatch, fee_mismatch]}
+        txnId: {type: string}
+        txnType: {type: string, nullable: true}
+        localSignedFen: {type: integer, nullable: true}
+        gatewaySignedFen: {type: integer, nullable: true}
+        localFeeFen: {type: integer, nullable: true}
+        gatewayFeeFen: {type: integer, nullable: true}
+        detail: {type: string}
+        decision:
+          allOf:
+            - {$ref: "#/components/schemas/DiffDecision"}
+          nullable: true
+    ReconciliationDetail:
+      allOf:
+        - {$ref: "#/components/schemas/ReconciliationSummary"}
+        - type: object
+          properties:
+            diffs:
+              type: array
+              items: {$ref: "#/components/schemas/ReconciliationDiff"}
+            decisions:
+              type: array
+              items:
+                type: object
+                properties:
+                  diffKey: {type: string}
+                  decision: {type: string}
+                  comment: {type: string}
+                  decidedBy: {type: string}
+                  decidedAt: {type: string}
+                  decisionVersion: {type: integer}
+    Error:
+      type: object
+      properties:
+        detail:
+          type: object
+          properties:
+            code: {type: string}
+            message: {type: string}
+            currentVersion: {type: integer}
+            current: {$ref: "#/components/schemas/ReconciliationDetail"}

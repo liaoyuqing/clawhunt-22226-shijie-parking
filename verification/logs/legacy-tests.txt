@@ -1,0 +1,11 @@
+本文件由真实命令输出整理；仅将本机绝对路径折叠为 <local-path>、回环地址折叠为 <loopback>、长 sha 折叠为 <long-sha>，未改动测试结论。
+
+command: python -m pytest ../tests -c pytest.ini -q (cwd api, PYTHONPATH=.)
+....                                                                     [100%]
+============================== warnings summary ===============================
+..\..\..\..\.venv\Lib\site-packages\starlette\testclient.py:40
+  <local-path> DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 1 warning in 3.79s

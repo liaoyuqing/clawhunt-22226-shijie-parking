@@ -1,0 +1,4 @@
+AC 卫生扫描：scripts/hygiene_scan.py（跳过 REQUIREMENT.md/session-id.txt/REVIEW.md/assets.json 等内部文件；去密钥/本机路径/回环/40位sha/禁词）
+EXIT=0
+scanned files: 116
+hits: 0

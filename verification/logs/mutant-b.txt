@@ -1,0 +1,42 @@
+本文件由真实命令输出整理；仅将本机绝对路径折叠为 <local-path>、回环地址折叠为 <loopback>、长 sha 折叠为 <long-sha>，未改动测试结论。
+
+F                                                                        [100%]
+================================== FAILURES ===================================
+_________________________ test_hmac_window_and_replay _________________________
+
+api = <conftest.ApiHandle object at 0x00000211875D3FB0>
+tokens = {'accountant': 'CRFkjUFo922w5ZhGqqVdkcRyt27lWdwmNHqH7E5aZ7k', 'admin': 'pmEHE41J0G8thr54I5FHc8GaSZ5BfmPxHHoUnn0G0eA', 'auditor': '8netEiu4IYZ_7vkItuIrKhXGPzr70wl13tbTbFgGLJk', 'cashier': 'D9VdsOkd9MFXJM3-Nx-pT8UZ6kbO_pRTca_OPSuZggE'}
+
+    def test_hmac_window_and_replay(api, tokens):
+        with api.client() as client:
+            before = total_transactions(client, tokens["auditor"])
+            event = make_event(
+                "evt-verify-hmac-1",
+                "transaction.settled",
+                "XQVERIFY-HOOK-0001",
+                "L03",
+                "2027-04-07T10:00:00+08:00",
+                amount_fen=3100,
+                fee_fen=18,
+            )
+            raw = json.dumps(event, ensure_ascii=False).encode("utf-8")
+            good = post_event(client, event, raw=raw)
+            assert good.status_code == 200, good.text
+            receipt = good.json()
+            assert receipt["accepted"] is True
+            assert receipt["applied"] is True
+            assert receipt["txnId"] == "XQVERIFY-HOOK-0001"
+            assert total_transactions(client, tokens["auditor"]) == before + 1
+    
+            headers = sign_headers(raw)
+            tampered = raw.replace(b"3100", b"9900")
+            bad = post_event(client, event, raw=tampered, headers=headers)
+>           assert bad.status_code == 401, bad.text
+E           AssertionError: {"detail":{"code":"event_conflict","message":"ͬ eventId ��ͬ������"}}
+E           assert 409 == 401
+E            +  where 409 = <Response [409 Conflict]>.status_code
+
+test_webhooks.py:47: AssertionError
+=========================== short test summary info ===========================
+FAILED test_webhooks.py::test_hmac_window_and_replay - AssertionError: {"deta...
+1 failed, 4 deselected in 10.12s

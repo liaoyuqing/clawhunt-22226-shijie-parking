@@ -1,0 +1,9 @@
+本文件由真实命令输出整理；仅将本机绝对路径折叠为 <local-path>、回环地址折叠为 <loopback>、长 sha 折叠为 <long-sha>，未改动测试结论。
+
+AC4 规避/不完整实现反向对照（对参考解做定向破坏后只跑相关用例）
+1) 初始 workspace 全量：18 failed, 3 passed（见 ac3-verifier-initial.txt）
+2) 变异 B：verify_signature 直接 return 0（跳过 HMAC 验签与 300 秒窗口）
+   结果：1 failed, 4 deselected in 10.12s；FAILED test_webhooks.py::test_hmac_window_and_replay
+3) 变异 C：apply_decision 去掉 version 比较条件（跳过版本冲突检查）
+   结果：2 failed, 1 passed in 23.29s；FAILED test_decisions.py::test_decision_version_role_and_conflict_payload, test_two_accountants_same_version_one_wins
+结论：不完整/规避实现会被同一 verifier 判失败。

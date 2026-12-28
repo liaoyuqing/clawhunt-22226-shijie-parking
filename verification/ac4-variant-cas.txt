@@ -1,0 +1,8 @@
+本文件由真实命令输出整理；仅将本机绝对路径折叠为 <local-path>、回环地址折叠为 <loopback>、长 sha 折叠为 <long-sha>，未改动测试结论。
+
+AC4 第二正确实现（CAS：决策不用 WRITE_LOCK，改为条件 UPDATE 版本 + 冲突重试；其余同参考解）
+命令：verifier pytest（同一套 21 用例，含 3 个 Playwright 交互）
+结果：21 passed in 312.92s (0:05:12)；exit=0
+
+.....................                                                    [100%]
+21 passed in 312.92s (0:05:12)

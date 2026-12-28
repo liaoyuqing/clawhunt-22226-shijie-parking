@@ -1,0 +1,31 @@
+AC2 环境独立启动与稳定复现（参考解，真实输出来源见 verification/logs/）
+环境：Python 3.12（sqlite3 标准库）、Node 22.22.2、SQLite（文件库）；无外部数据库/外网支付账号/真实密钥。
+1) 种子可重复：在干净复制的 workspace 应用 solution 后，以两个独立数据目录运行 python -m app.seed：
+seed#1: {"lots": 3, "users": 4, "manualLedger": 90, "transactions": 1200, "db": "shijie.db", "gatewayFixture": "gateway_transactions.json"}
+seed#2: {"lots": 3, "users": 4, "manualLedger": 90, "transactions": 1200, "db": "shijie.db", "gatewayFixture": "gateway_transactions.json"}
+   gateway fixture sha256（两次）：4952DE0F1893891D967E461B32B9F467F9291A9CBEB4547FEBC81E2A0AF3D8F2 / 4952DE0F1893891D967E461B32B9F467F9291A9CBEB4547FEBC81E2A0AF3D8F2；一致=True
+2) 旧基线回归（参考解应用后）：4 passed, 1 warning in 3.79s；exit=0
+3) 前端 clean 安装与构建（见 logs/final-run.txt 的 npm ci / npm run build 段，EXIT=0）：
+   === npm ci ===
+   added 67 packages in 33s
+   dist/index.html                   0.40 kB │ gzip:  0.31 kB
+   dist/assets/index-BdEaGr6y.css    1.60 kB │ gzip:  0.71 kB
+   dist/assets/index-BK134OoW.js   157.14 kB │ gzip: 50.34 kB
+   ✓ built in 3.59s
+4) 真实进程启动冒烟（logs/start-check.txt）：
+   mock_gateway GET /health -> 200 {"status":"ok","transactions":1200}
+   api GET /api/health -> 200 {"status":"ok","service":"shijie-parking","version":"0.1.0"}
+   api GET / (built web) -> 200 text/html; charset=utf-8 bytes=416
+   api POST /api/gateway/sync/statements 2027-04-01 -> 200 {"applied": true, "statementVersion": 1, "businessDate": "2027-04-01", "rows": 40, "recomputed": [{"lotCode": "L01", "version": 1, "diffCount": 0}, {"lotCode": "L02", "version": 1, "diffCount": 0}, {"lotCode": "L03", "version": 1, "diffCount": 0}]}
+   api GET /api/reconciliations?businessDate=2027-04-01 -> 200 items=3 diffCounts=[0, 0, 0]
+   api GET /api/reconciliations/L01/2027-04-01 -> 200 localNetFen=35458 gatewayNetFen=35458 localFeeFen=207 gatewayFeeFen=207 diffs=0
+   SMOKE_EXIT=0
+5) verifier 全量：21 passed in 240.68s；PYTEST_EXIT=0（logs/final-run.txt）。
+6) UI 截图（verification/screenshots/）：6 张
+  ui-accountant-after-conflict.png (51538 bytes)
+  ui-accountant-conflict.png (56544 bytes)
+  ui-accountant-detail.png (51479 bytes)
+  ui-auditor-audit.png (49948 bytes)
+  ui-cashier-ledger.png (775060 bytes)
+  ui-cashier-readonly-detail.png (49322 bytes)
+结论：干净目录下安装、种子、旧测试、构建、三进程启动、全量验收均 exit 0；两次种子同得 3 车场/1200 流水。
