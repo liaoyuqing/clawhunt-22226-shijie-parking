@@ -21,7 +21,7 @@
 环境：Python 3.12、Node 22 LTS；SQLite 随 Python 标准库提供，无需外部数据库、外网服务或真实密钥。
 
 ~~~powershell
-git clone https://github.com/LumenWorks/clawhunt-22226-shijie-parking.git
+git clone https://github.com/liaoyuqing/clawhunt-22226-shijie-parking.git
 cd clawhunt-22226-shijie-parking
 py -3.12 -m venv .venv
 .\.venv\Scripts\python -m pip install -r verifier\requirements.txt
