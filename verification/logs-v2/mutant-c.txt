@@ -1,0 +1,120 @@
+本文件由真实命令输出整理；仅将本机绝对路径折叠为 <local-path>、回环地址折叠为 <loopback>、长 sha 折叠为 <long-sha>，未改动测试结论。
+
+AC4 v2 变异体 C（跳过版本比较）：verifier/run_all.py --skip-ui --only test_decision
+结果：2 failed, 1 passed, 18 deselected in 29.49s；PYTEST_EXIT=1（预期失败）
+完整真实输出：
+WORKDIR <local-path>
+
+=== apply reference solution ===
+CMD: <local-path> <local-path> --workspace <local-path>
+applied 15 files
+  api/app/deps.py
+  api/app/fen.py
+  api/app/gateway_client.py
+  api/app/lock.py
+  api/app/reconcile.py
+  api/app/routers/ledger.py
+  api/app/routers/reconciliations.py
+  api/app/routers/sync.py
+  api/app/routers/webhooks.py
+  api/app/schemas.py
+  api/app/statements.py
+  api/app/timeutil.py
+  api/app/webhooks.py
+  web/src/App.tsx
+  web/src/styles.css
+EXIT=0
+
+=== seed (python -m app.seed) ===
+CMD: <local-path> -m app.seed
+{"lots": 3, "users": 4, "manualLedger": 90, "transactions": 1200, "db": "shijie.db", "gatewayFixture": "gateway_transactions.json"}
+EXIT=0
+FF.                                                                      [100%]
+================================== FAILURES ===================================
+_______________ test_decision_version_role_and_conflict_payload _______________
+
+api = <conftest.ApiHandle object at 0x0000016CBAFD41D0>
+tokens = <session-token-redacted>
+
+    def test_decision_version_role_and_conflict_payload(api, tokens):
+        day = "2027-04-10"
+        txn_id, detail = prepare_diff(api, tokens, day)
+        url = "/api/reconciliations/L01/" + day + "/decisions"
+        body = {"diffKey": txn_id, "decision": "CONFIRMED", "comment": "�˶Ժ�ȷ��", "version": detail["version"]}
+        with api.client() as client:
+            for role in ("cashier", "auditor"):
+                denied = client.post(url, headers=auth(tokens[role]), json=body)
+                assert denied.status_code == 403, (role, denied.text)
+    
+            missing = client.post(
+                url,
+                headers=auth(tokens["accountant"]),
+                json={"diffKey": txn_id, "decision": "CONFIRMED", "comment": ""},
+            )
+            assert missing.status_code in (409, 422), missing.text
+    
+            stale = client.post(
+                url,
+                headers=auth(tokens["accountant"]),
+                json={**body, "version": detail["version"] + 7},
+            )
+>           assert stale.status_code == 409, stale.text
+E           AssertionError: {"lotCode":"L01","businessDate":"2027-04-10","statementVersion":1,"version":2,"localTxnCount":14,"gatewayTxnCount":15,"localNetFen":31065,"gatewayNetFen":32865,"localFeeFen":181,"gatewayFeeFen":191,"diffCount":1,"openDiffCount":0,"confirmedCount":1,"writtenOffCount":0,"computedAt":"2026-12-31T19:52:54+08:00","diffTypes":["missing_locally"],"diffs":[{"diffKey":"XQVERIFY-DIFF-20270410","diffType":"missing_locally","txnId":"XQVERIFY-DIFF-20270410","txnType":"PAY","localSignedFen":null,"gatewaySignedFen":1800,"localFeeFen":null,"gatewayFeeFen":10,"detail":"�ս��С�������","decision":{"diffKey":"XQVERIFY-DIFF-20270410","decision":"CONFIRMED","comment":"�˶Ժ�ȷ��","decidedBy":"kuaiji_zhou","decidedAt":"2026-12-31T19:52:54+08:00","decisionVersion":2}}],"decisions":[{"diffKey":"XQVERIFY-DIFF-20270410","decision":"CONFIRMED","comment":"�˶Ժ�ȷ��","decidedBy":"kuaiji_zhou","decidedAt":"2026-12-31T19:52:54+08:00","decisionVersion":2}]}
+E           assert 200 == 409
+E            +  where 200 = <Response [200 OK]>.status_code
+
+test_decisions.py:52: AssertionError
+_________________ test_two_accountants_same_version_one_wins __________________
+
+api = <conftest.ApiHandle object at 0x0000016CBC2EA600>
+tokens = <session-token-redacted>
+
+    def test_two_accountants_same_version_one_wins(api, tokens):
+        day = "2027-04-11"
+        txn_id, detail = prepare_diff(api, tokens, day)
+        url = "/api/reconciliations/L01/" + day + "/decisions"
+        version = detail["version"]
+        results: list[tuple[int, dict]] = []
+        lock = threading.Lock()
+        barrier = threading.Barrier(2)
+    
+        def worker(decision: str, comment: str) -> None:
+            with api.client() as client:
+                barrier.wait(timeout=15)
+                response = client.post(
+                    url,
+                    headers=auth(tokens["accountant"]),
+                    json={
+                        "diffKey": txn_id,
+                        "decision": decision,
+                        "comment": comment,
+                        "version": version,
+                    },
+                )
+                with lock:
+                    results.append((response.status_code, response.json()))
+    
+        threads = [
+            threading.Thread(target=worker, args=("CONFIRMED", "�׻��")),
+            threading.Thread(target=worker, args=("WRITTEN_OFF", "�һ��")),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=30)
+        assert len(results) == 2, results
+        statuses = sorted(code for code, _ in results)
+>       assert statuses == [200, 409], results
+E       AssertionError: [(200, {'businessDate': '2027-04-11', 'computedAt': '2026-12-31T19:52:59+08:00', 'confirmedCount': 0, 'decisions': [{'...t': '�׻��', 'decidedAt': '2026-12-31T19:53:00+08:00', 'decidedBy': 'kuaiji_zhou', 'decision': 'CONFIRMED', ...}], ...})]
+E       assert [200, 200] == [200, 409]
+E         
+E         At index 1 diff: 200 != 409
+E         Use -v to get more diff
+
+test_decisions.py:128: AssertionError
+=========================== short test summary info ===========================
+FAILED test_decisions.py::test_decision_version_role_and_conflict_payload - A...
+FAILED test_decisions.py::test_two_accountants_same_version_one_wins - Assert...
+2 failed, 1 passed, 18 deselected in 29.49s
+
+PYTEST_EXIT=1

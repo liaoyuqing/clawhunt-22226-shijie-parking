@@ -126,7 +126,10 @@ class ApiHandle:
         self.gateway_state = gateway_state
 
     def client(self) -> httpx.Client:
-        return httpx.Client(base_url=self.base_url, trust_env=False, timeout=120.0)
+        # Long-running batch sync (a full month = 90 lot-days) can exceed two minutes on a
+        # busy machine; keep the client window generous so the harness never reports a
+        # read timeout instead of the real assertion result.
+        return httpx.Client(base_url=self.base_url, trust_env=False, timeout=300.0)
 
 
 def stop_process_tree(proc: subprocess.Popen) -> None:

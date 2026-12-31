@@ -1,0 +1,322 @@
+IR_TARGET=initial IR_BLACKBOX=<IR_ROOT>/blackbox IR_RUNS=<IR_ROOT>/verifier/runs
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-8.3.4, pluggy-1.7.0 -- <VENV_PYTHON>
+rootdir: <IR_ROOT>/verifier
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 30 items
+
+tests/test_contract_rbac.py::test_health_login_shell_and_anonymous_401 PASSED [  3%]
+tests/test_contract_rbac.py::test_role_matrix_is_enforced_by_api FAILED  [  6%]
+tests/test_decisions_audit.py::test_decision_version_required_and_conflict_returns_current FAILED [ 10%]
+tests/test_decisions_audit.py::test_concurrent_two_accountants_one_wins_one_409 FAILED [ 13%]
+tests/test_decisions_audit.py::test_recompute_preserves_decisions_and_writes_audit_including_recompute FAILED [ 16%]
+tests/test_decisions_audit.py::test_reconciliations_list_filters_and_summary_consistency FAILED [ 20%]
+tests/test_ingest.py::test_pagination_follows_all_pages FAILED           [ 23%]
+tests/test_ingest.py::test_repeated_cursor_is_bounded FAILED             [ 26%]
+tests/test_ingest.py::test_sync_by_txid_is_idempotent_and_filters_kept PASSED [ 30%]
+tests/test_ingest.py::test_business_date_is_utc_plus_8_and_float_rejected FAILED [ 33%]
+tests/test_ingest.py::test_webhook_rejects_non_integer_amount FAILED     [ 36%]
+tests/test_legacy_regression.py::test_seed_shape_and_manual_ledger_baseline PASSED [ 40%]
+tests/test_legacy_regression.py::test_manual_ledger_registration_and_validation FAILED [ 43%]
+tests/test_legacy_regression.py::test_legacy_data_survives_sync_statement_and_recompute FAILED [ 46%]
+tests/test_performance.py::test_perf_full_month_sync_request_count_is_constant_and_bounded FAILED [ 50%]
+tests/test_performance.py::test_perf_day_sync_statement_recompute_and_decisions_are_snappy FAILED [ 53%]
+tests/test_ui.py::test_ui_login_roles_navigation_and_logout FAILED       [ 56%]
+tests/test_ui.py::test_ui_reconcile_filters_and_detail_area FAILED       [ 60%]
+tests/test_ui.py::test_ui_decision_buttons_visibility_by_role FAILED     [ 63%]
+tests/test_ui.py::test_ui_confirm_writes_decision_and_version_conflict_refreshes FAILED [ 66%]
+tests/test_ui.py::test_ui_export_diff_csv_bom_header_and_rows FAILED     [ 70%]
+tests/test_ui.py::test_ui_cashier_registers_manual_ledger_and_refund_filter FAILED [ 73%]
+tests/test_ui.py::test_ui_auditor_readonly_and_audit_log_page FAILED     [ 76%]
+tests/test_ui.py::test_ui_401_returns_to_login_and_403_shows_no_permission FAILED [ 80%]
+tests/test_webhook_statements.py::test_webhook_signature_and_time_window FAILED [ 83%]
+tests/test_webhook_statements.py::test_webhook_event_id_dedupe_persists_across_restart FAILED [ 86%]
+tests/test_webhook_statements.py::test_event_status_monotonic_auth_settled_refund FAILED [ 90%]
+tests/test_webhook_statements.py::test_statement_csv_bom_crlf_quotes_signed_fen_and_version FAILED [ 93%]
+tests/test_webhook_statements.py::test_statement_version_monotonic_and_idempotent FAILED [ 96%]
+tests/test_webhook_statements.py::test_statement_diff_types_and_signed_fen FAILED [100%]
+
+================================== FAILURES ===================================
+_____________________ test_role_matrix_is_enforced_by_api _____________________
+tests\test_contract_rbac.py:81: in test_role_matrix_is_enforced_by_api
+    assert r.status_code == expectations["sync_txns"][role], (
+E   AssertionError: 角色 cashier 同步流水期望 403，实际 200；响应: {"pulled":7,"pages":1,"inserted":0,"updated":7,"skipped":0,"lotDays":[{"lotCode":"L01","businessDate":"2027-04-29"}],"gatewayRequests":1}
+E   assert 200 == 403
+E    +  where 200 = <Response [200 OK]>.status_code
+_________ test_decision_version_required_and_conflict_returns_current _________
+tests\test_decisions_audit.py:42: in test_decision_version_required_and_conflict_returns_current
+    assert r.status_code == 422, "缺少 version 期望 422，实际 %s（%s）" % (r.status_code, r.text[:300])
+E   AssertionError: 缺少 version 期望 422，实际 200（{"lotCode":"L02","businessDate":"2027-04-21","statementVersion":2,"version":1,"localTxnCount":13,"gatewayTxnCount":1,"localNetFen":30044,"gatewayNetFen":1234,"localFeeFen":150,"gatewayFeeFen":7,"diffCount":14,"openDiffCount":14,"confirmedCount":0,"writtenOffCount":0,"computedAt":"2026-12-31T20:13:56）
+E   assert 200 == 422
+E    +  where 200 = <Response [200 OK]>.status_code
+______________ test_concurrent_two_accountants_one_wins_one_409 _______________
+tests\test_decisions_audit.py:106: in test_concurrent_two_accountants_one_wins_one_409
+    assert statuses == [200, 409], "两会计并发确认期望恰好 [200, 409]，实际 %r；响应: %r" % (statuses, results)
+E   AssertionError: 两会计并发确认期望恰好 [200, 409]，实际 [200, 200]；响应: [(200, '{"lotCode":"L02","businessDate":"2027-04-22","statementVersion":2,"version":1,"localTxnCount":13,"gatewayTxnCount":1,"localNetFen":29755,"gatewayNetFen":1234,"localFeeFen":149,"gatewayFeeFen":7,"diffCount":14,"openDiffCount":14,"confirmedCount":0,"writtenOffCount":0,"computedAt":"2026-12-31T20:14:01+08:00","diffs":[{"diffKey":"DEC-ONLY-22","diffType":"missing_locally","txnId":"DEC-ONLY-22","txnType":"PAY","localSignedFen":null,"gatewaySignedFen":1234,"localFeeFen":null,"gatewayFeeFen":7,"detail":"日结有、本地无"},{"diffKey":"XQ202704220015","diffType":"local_only","txnId":"XQ202704220015","txnType":"PAY","localSignedFen":613,"gatewaySignedFen":null,"localFeeFen":3,"gatewayFeeFen":null,"detail":"本地有、日结无"},{"diffKey":"XQ202704220016","diffType":"local_only","txnId":"XQ202704220016","txnType":"REFUND","localSignedFen":306,"gatewaySignedFen":null,"localFeeFen":-1,"gatewayFeeFen":null,"detail":"本地有、日结无"},{"diffKey":"XQ202704220017","diffType":"local_only","txnId":"XQ202704220017","txnType":"PAY","localSignedFen":2338,"gatewaySignedFen":null,"localFeeFen":14,"gatewayFeeFen":null,"detail":"本地有、日结无"},{"diffKey":"XQ202704220018","diffType":"local_only","txnId":"XQ202704220018","txnType":"PAY","localSignedFen":997,"gatewaySignedFen":null,"localFeeFen":5,"gatewayFeeFen":null,"detail":"本地有、日结无"},{"diffKey":"XQ202704220019","diffType":"local_only","txnId":"XQ202704220019","txnType":"PAY","localSignedFen":2751,"gatewaySignedFen":null,"localFeeFen":16,"gatewayFeeFen":null,"detail":"本地有、日结无"},{"diffKey":"XQ202704220020","diffType":"local_only","txnId":"XQ202704220020","txnType":"PAY","localSignedFen":3445,"gatewaySignedFen":null,"localFeeFen":20,"gatewayFeeFen":null,"detail":"本地有、日结无"},{"diffKey":"XQ202704220021","diffType":"local_only","txnId":"XQ202704220021","txnType":"PAY","localSignedFen":2656,"gatewaySignedFen":null,"localFeeFen":15,"gatewayFeeFen":null,"detail":"本地有、日结无"},{"diffKey":"XQ202704220022","diffType":"lo... (line truncated to 2000 chars)
+E   assert [200, 200] == [200, 409]
+E     
+E     At index 1 diff: 200 != 409
+E     
+E     Full diff:
+E       [
+E           200,
+E     -     409,...
+E     
+E     ...Full output truncated (4 lines hidden), use '-vv' to show
+___ test_recompute_preserves_decisions_and_writes_audit_including_recompute ___
+tests\test_decisions_audit.py:132: in test_recompute_preserves_decisions_and_writes_audit_including_recompute
+    assert after_decision["version"] == d["version"] + 1
+E   assert 1 == (1 + 1)
+__________ test_reconciliations_list_filters_and_summary_consistency __________
+tests\test_decisions_audit.py:179: in test_reconciliations_list_filters_and_summary_consistency
+    expect(sync_statement(app, D2), 200, "导入 D2 日结")
+support.py:399: in expect
+    assert actual == status, "%s: 期望 HTTP %s，实际 HTTP %s；响应体: %s" % (what, status, actual, body)
+E   AssertionError: 导入 D2 日结: 期望 HTTP 200，实际 HTTP 422；响应体: {"detail":{"code":"invalid_statement","message":"cannot parse statement row"}}
+______________________ test_pagination_follows_all_pages ______________________
+tests\test_ingest.py:29: in test_pagination_follows_all_pages
+    assert body.get("pulled") == expected_rows, "期望 pulled=%s，实际 %r" % (expected_rows, body.get("pulled"))
+E   AssertionError: 期望 pulled=14，实际 7
+E   assert 7 == 14
+E    +  where 7 = <built-in method get of dict object at 0x000001B25B8EE000>('pulled')
+E    +    where <built-in method get of dict object at 0x000001B25B8EE000> = {'gatewayRequests': 1, 'inserted': 0, 'lotDays': [{'businessDate': '2027-04-03', 'lotCode': 'L01'}], 'pages': 1, ...}.get
+_______________________ test_repeated_cursor_is_bounded _______________________
+tests\test_ingest.py:61: in test_repeated_cursor_is_bounded
+    assert body.get("pulled") == expected_count, "期望 pulled=%s，实际 %r" % (expected_count, body.get("pulled"))
+E   AssertionError: 期望 pulled=13，实际 5
+E   assert 5 == 13
+E    +  where 5 = <built-in method get of dict object at 0x000001B25BAD0AC0>('pulled')
+E    +    where <built-in method get of dict object at 0x000001B25BAD0AC0> = {'gatewayRequests': 1, 'inserted': 0, 'lotDays': [{'businessDate': '2027-04-04', 'lotCode': 'L02'}], 'pages': 1, ...}.get
+_____________ test_business_date_is_utc_plus_8_and_float_rejected _____________
+tests\test_ingest.py:127: in test_business_date_is_utc_plus_8_and_float_rejected
+    assert found["businessDate"] == "2027-04-13", (
+E   AssertionError: 16:30Z 应归入 UTC+08:00 的 2027-04-13，实际 businessDate='2027-04-12'
+E   assert '2027-04-12' == '2027-04-13'
+E     
+E     - 2027-04-13
+E     ?          ^
+E     + 2027-04-12
+E     ?          ^
+___________________ test_webhook_rejects_non_integer_amount ___________________
+tests\test_ingest.py:177: in test_webhook_rejects_non_integer_amount
+    raise AssertionError(
+E   AssertionError: 回调 amountFen 为浮点数 100.5 期望 400/422（金额一律整数分，禁止浮点），实际 HTTP 200；落库记录={'txnId': 'FLOAT-WB-1', 'lotCode': 'L03', 'businessDate': '2027-04-30', 'txnType': 'PAY', 'amountFen': 100, 'signedAmountFen': 100, 'feeFen': 4, 'occurredAt': '2027-04-30T10:00:00+08:00', 'status': 'SETTLED', 'memo': 'float', 'source': 'webhook'}；响应={"eventId":"EV-FLOAT-1","accepted":true,"applied":true,"txnId":"FLOAT-WB-1","status":"SETTLED"}
+_______________ test_manual_ledger_registration_and_validation ________________
+tests\test_legacy_regression.py:89: in test_manual_ledger_registration_and_validation
+    assert rr.status_code == 403, "审计登记手工台账期望 403，实际 %s" % rr.status_code
+E   AssertionError: 审计登记手工台账期望 403，实际 201
+E   assert 201 == 403
+E    +  where 201 = <Response [201 Created]>.status_code
+___________ test_legacy_data_survives_sync_statement_and_recompute ____________
+tests\test_legacy_regression.py:108: in test_legacy_data_survives_sync_statement_and_recompute
+    expect(sync_statement(app, D), 200, "导入 D 日日结并重算")
+support.py:399: in expect
+    assert actual == status, "%s: 期望 HTTP %s，实际 HTTP %s；响应体: %s" % (what, status, actual, body)
+E   AssertionError: 导入 D 日日结并重算: 期望 HTTP 200，实际 HTTP 422；响应体: {"detail":{"code":"invalid_statement","message":"cannot parse statement row"}}
+_______ test_perf_full_month_sync_request_count_is_constant_and_bounded _______
+tests\test_performance.py:41: in test_perf_full_month_sync_request_count_is_constant_and_bounded
+    assert len(requests) == expected_requests, (
+E   AssertionError: 整月同步应按页拉取恰好 180 次（每页一次、不逐条请求），实际 90 次
+E   assert 90 == 180
+E    +  where 90 = len([{'at': 1798719293.9124477, 'businessDate': '2027-04-01', 'cursor': None, 'lotCode': 'L01', ...}, {'at': 1798719294.217478, 'businessDate': '2027-04-01', 'cursor': None, 'lotCode': 'L02', ...}, {'at': 1798719294.4438553, 'businessDate': '2027-04-01', 'cursor': None, 'lotCode': 'L03', ...}, {'at': 1798719294.6973543, 'businessDate': '2027-04-02', 'cursor': None, 'lotCode': 'L01', ...}, {'at': 1798719294.9236982, 'businessDate': '2027-04-02', 'cursor': None, 'lotCode': 'L02', ...}, {'at': 1798719295.120523, 'businessDate': '2027-04-02', 'cursor': None, 'lotCode': 'L03', ...}, ...])
+_______ test_perf_day_sync_statement_recompute_and_decisions_are_snappy _______
+tests\test_performance.py:73: in test_perf_day_sync_statement_recompute_and_decisions_are_snappy
+    assert actual_requests == min_requests, "单车场日同步应恰好 %d 次分页请求，实际 %d 次" % (min_requests, actual_requests)
+E   AssertionError: 单车场日同步应恰好 2 次分页请求，实际 1 次
+E   assert 1 == 2
+__________________ test_ui_login_roles_navigation_and_logout __________________
+tests\test_ui.py:113: in test_ui_login_roles_navigation_and_logout
+    page.get_by_text(ACCOUNTS[role][0]).first.wait_for(timeout=20000)
+..\..\.venv\Lib\site-packages\playwright\sync_api\_generated.py:13635: in wait_for
+    self._sync(
+..\..\.venv\Lib\site-packages\playwright\_impl\_locator.py:767: in wait_for
+    await self._frame.wait_for_selector(
+..\..\.venv\Lib\site-packages\playwright\_impl\_frame.py:395: in wait_for_selector
+    await self._channel.send(
+..\..\.venv\Lib\site-packages\playwright\_impl\_connection.py:78: in send
+    return await self._connection.wrap_api_call(
+..\..\.venv\Lib\site-packages\playwright\_impl\_connection.py:636: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 20000ms exceeded.
+E   Call log:
+E     - waiting for get_by_text("kuaiji_zhou").first to be visible
+__________________ test_ui_reconcile_filters_and_detail_area __________________
+tests\test_ui.py:128: in test_ui_reconcile_filters_and_detail_area
+    _login(page, app, "accountant")
+tests\test_ui.py:21: in _login
+    page.get_by_text(username).first.wait_for(timeout=20000)
+..\..\.venv\Lib\site-packages\playwright\sync_api\_generated.py:13635: in wait_for
+    self._sync(
+..\..\.venv\Lib\site-packages\playwright\_impl\_locator.py:767: in wait_for
+    await self._frame.wait_for_selector(
+..\..\.venv\Lib\site-packages\playwright\_impl\_frame.py:395: in wait_for_selector
+    await self._channel.send(
+..\..\.venv\Lib\site-packages\playwright\_impl\_connection.py:78: in send
+    return await self._connection.wrap_api_call(
+..\..\.venv\Lib\site-packages\playwright\_impl\_connection.py:636: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 20000ms exceeded.
+E   Call log:
+E     - waiting for get_by_text("kuaiji_zhou").first to be visible
+_________________ test_ui_decision_buttons_visibility_by_role _________________
+tests\test_ui.py:188: in test_ui_decision_buttons_visibility_by_role
+    _login(page, app, role)
+tests\test_ui.py:21: in _login
+    page.get_by_text(username).first.wait_for(timeout=20000)
+..\..\.venv\Lib\site-packages\playwright\sync_api\_generated.py:13635: in wait_for
+    self._sync(
+..\..\.venv\Lib\site-packages\playwright\_impl\_locator.py:767: in wait_for
+    await self._frame.wait_for_selector(
+..\..\.venv\Lib\site-packages\playwright\_impl\_frame.py:395: in wait_for_selector
+    await self._channel.send(
+..\..\.venv\Lib\site-packages\playwright\_impl\_connection.py:78: in send
+    return await self._connection.wrap_api_call(
+..\..\.venv\Lib\site-packages\playwright\_impl\_connection.py:636: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 20000ms exceeded.
+E   Call log:
+E     - waiting for get_by_text("kuaiji_zhou").first to be visible
+_______ test_ui_confirm_writes_decision_and_version_conflict_refreshes ________
+tests\test_ui.py:211: in test_ui_confirm_writes_decision_and_version_conflict_refreshes
+    _login(page, app, "accountant")
+tests\test_ui.py:21: in _login
+    page.get_by_text(username).first.wait_for(timeout=20000)
+..\..\.venv\Lib\site-packages\playwright\sync_api\_generated.py:13635: in wait_for
+    self._sync(
+..\..\.venv\Lib\site-packages\playwright\_impl\_locator.py:767: in wait_for
+    await self._frame.wait_for_selector(
+..\..\.venv\Lib\site-packages\playwright\_impl\_frame.py:395: in wait_for_selector
+    await self._channel.send(
+..\..\.venv\Lib\site-packages\playwright\_impl\_connection.py:78: in send
+    return await self._connection.wrap_api_call(
+..\..\.venv\Lib\site-packages\playwright\_impl\_connection.py:636: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 20000ms exceeded.
+E   Call log:
+E     - waiting for get_by_text("kuaiji_zhou").first to be visible
+_________________ test_ui_export_diff_csv_bom_header_and_rows _________________
+tests\test_ui.py:267: in test_ui_export_diff_csv_bom_header_and_rows
+    _login(page, app, "accountant")
+tests\test_ui.py:21: in _login
+    page.get_by_text(username).first.wait_for(timeout=20000)
+..\..\.venv\Lib\site-packages\playwright\sync_api\_generated.py:13635: in wait_for
+    self._sync(
+..\..\.venv\Lib\site-packages\playwright\_impl\_locator.py:767: in wait_for
+    await self._frame.wait_for_selector(
+..\..\.venv\Lib\site-packages\playwright\_impl\_frame.py:395: in wait_for_selector
+    await self._channel.send(
+..\..\.venv\Lib\site-packages\playwright\_impl\_connection.py:78: in send
+    return await self._connection.wrap_api_call(
+..\..\.venv\Lib\site-packages\playwright\_impl\_connection.py:636: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 20000ms exceeded.
+E   Call log:
+E     - waiting for get_by_text("kuaiji_zhou").first to be visible
+__________ test_ui_cashier_registers_manual_ledger_and_refund_filter __________
+tests\test_ui.py:302: in test_ui_cashier_registers_manual_ledger_and_refund_filter
+    page.locator("form").nth(1).wait_for(timeout=15000)
+..\..\.venv\Lib\site-packages\playwright\sync_api\_generated.py:13635: in wait_for
+    self._sync(
+..\..\.venv\Lib\site-packages\playwright\_impl\_locator.py:767: in wait_for
+    await self._frame.wait_for_selector(
+..\..\.venv\Lib\site-packages\playwright\_impl\_frame.py:395: in wait_for_selector
+    await self._channel.send(
+..\..\.venv\Lib\site-packages\playwright\_impl\_connection.py:78: in send
+    return await self._connection.wrap_api_call(
+..\..\.venv\Lib\site-packages\playwright\_impl\_connection.py:636: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 15000ms exceeded.
+E   Call log:
+E     - waiting for locator("form").nth(1) to be visible
+_________________ test_ui_auditor_readonly_and_audit_log_page _________________
+tests\test_ui.py:354: in test_ui_auditor_readonly_and_audit_log_page
+    assert read_audit["total"] >= 2, "管理员/会计日结导入+核销后应有审计记录"
+E   AssertionError: 管理员/会计日结导入+核销后应有审计记录
+E   assert 0 >= 2
+__________ test_ui_401_returns_to_login_and_403_shows_no_permission ___________
+tests\test_ui.py:397: in test_ui_401_returns_to_login_and_403_shows_no_permission
+    _login(page, app, "accountant")
+tests\test_ui.py:21: in _login
+    page.get_by_text(username).first.wait_for(timeout=20000)
+..\..\.venv\Lib\site-packages\playwright\sync_api\_generated.py:13635: in wait_for
+    self._sync(
+..\..\.venv\Lib\site-packages\playwright\_impl\_locator.py:767: in wait_for
+    await self._frame.wait_for_selector(
+..\..\.venv\Lib\site-packages\playwright\_impl\_frame.py:395: in wait_for_selector
+    await self._channel.send(
+..\..\.venv\Lib\site-packages\playwright\_impl\_connection.py:78: in send
+    return await self._connection.wrap_api_call(
+..\..\.venv\Lib\site-packages\playwright\_impl\_connection.py:636: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 20000ms exceeded.
+E   Call log:
+E     - waiting for get_by_text("kuaiji_zhou").first to be visible
+___________________ test_webhook_signature_and_time_window ____________________
+tests\test_webhook_statements.py:40: in test_webhook_signature_and_time_window
+    assert r.status_code == 401, "缺少签名头期望 401，实际 %s" % r.status_code
+E   AssertionError: 缺少签名头期望 401，实际 200
+E   assert 200 == 401
+E    +  where 200 = <Response [200 OK]>.status_code
+____________ test_webhook_event_id_dedupe_persists_across_restart _____________
+tests\test_webhook_statements.py:115: in test_webhook_event_id_dedupe_persists_across_restart
+    assert r3.status_code == 409, "同 eventId 不同请求体期望 409，实际 %s（%s）" % (r3.status_code, r3.text[:300])
+E   AssertionError: 同 eventId 不同请求体期望 409，实际 200（{"eventId":"EV-DUP-1","accepted":true,"applied":true,"txnId":"WH-DUP-0001","status":"SETTLED"}）
+E   assert 200 == 409
+E    +  where 200 = <Response [200 OK]>.status_code
+_______________ test_event_status_monotonic_auth_settled_refund _______________
+tests\test_webhook_statements.py:138: in test_event_status_monotonic_auth_settled_refund
+    expect(sync_statement(app, D), 200, "先导入基线日结，确保后续回调会触发重算")
+support.py:399: in expect
+    assert actual == status, "%s: 期望 HTTP %s，实际 HTTP %s；响应体: %s" % (what, status, actual, body)
+E   AssertionError: 先导入基线日结，确保后续回调会触发重算: 期望 HTTP 200，实际 HTTP 422；响应体: {"detail":{"code":"invalid_statement","message":"cannot parse statement row"}}
+__________ test_statement_csv_bom_crlf_quotes_signed_fen_and_version __________
+tests\test_webhook_statements.py:218: in test_statement_csv_bom_crlf_quotes_signed_fen_and_version
+    expect(r, 200, "导入带引号逗号的日结 CSV")
+support.py:399: in expect
+    assert actual == status, "%s: 期望 HTTP %s，实际 HTTP %s；响应体: %s" % (what, status, actual, body)
+E   AssertionError: 导入带引号逗号的日结 CSV: 期望 HTTP 200，实际 HTTP 422；响应体: {"detail":{"code":"invalid_statement","message":"cannot parse statement row"}}
+_______________ test_statement_version_monotonic_and_idempotent _______________
+tests\test_webhook_statements.py:247: in test_statement_version_monotonic_and_idempotent
+    expect(r, 200, "首次导入 v3")
+support.py:399: in expect
+    assert actual == status, "%s: 期望 HTTP %s，实际 HTTP %s；响应体: %s" % (what, status, actual, body)
+E   AssertionError: 首次导入 v3: 期望 HTTP 200，实际 HTTP 422；响应体: {"detail":{"code":"invalid_statement","message":"cannot parse statement row"}}
+__________________ test_statement_diff_types_and_signed_fen ___________________
+tests\test_webhook_statements.py:318: in test_statement_diff_types_and_signed_fen
+    expect(r, 200, "导入构造的差异日结")
+support.py:399: in expect
+    assert actual == status, "%s: 期望 HTTP %s，实际 HTTP %s；响应体: %s" % (what, status, actual, body)
+E   AssertionError: 导入构造的差异日结: 期望 HTTP 200，实际 HTTP 422；响应体: {"detail":{"code":"invalid_statement","message":"cannot parse statement row"}}
+=========================== short test summary info ===========================
+FAILED tests/test_contract_rbac.py::test_role_matrix_is_enforced_by_api - Ass...
+FAILED tests/test_decisions_audit.py::test_decision_version_required_and_conflict_returns_current
+FAILED tests/test_decisions_audit.py::test_concurrent_two_accountants_one_wins_one_409
+FAILED tests/test_decisions_audit.py::test_recompute_preserves_decisions_and_writes_audit_including_recompute
+FAILED tests/test_decisions_audit.py::test_reconciliations_list_filters_and_summary_consistency
+FAILED tests/test_ingest.py::test_pagination_follows_all_pages - AssertionErr...
+FAILED tests/test_ingest.py::test_repeated_cursor_is_bounded - AssertionError...
+FAILED tests/test_ingest.py::test_business_date_is_utc_plus_8_and_float_rejected
+FAILED tests/test_ingest.py::test_webhook_rejects_non_integer_amount - Assert...
+FAILED tests/test_legacy_regression.py::test_manual_ledger_registration_and_validation
+FAILED tests/test_legacy_regression.py::test_legacy_data_survives_sync_statement_and_recompute
+FAILED tests/test_performance.py::test_perf_full_month_sync_request_count_is_constant_and_bounded
+FAILED tests/test_performance.py::test_perf_day_sync_statement_recompute_and_decisions_are_snappy
+FAILED tests/test_ui.py::test_ui_login_roles_navigation_and_logout - playwrig...
+FAILED tests/test_ui.py::test_ui_reconcile_filters_and_detail_area - playwrig...
+FAILED tests/test_ui.py::test_ui_decision_buttons_visibility_by_role - playwr...
+FAILED tests/test_ui.py::test_ui_confirm_writes_decision_and_version_conflict_refreshes
+FAILED tests/test_ui.py::test_ui_export_diff_csv_bom_header_and_rows - playwr...
+FAILED tests/test_ui.py::test_ui_cashier_registers_manual_ledger_and_refund_filter
+FAILED tests/test_ui.py::test_ui_auditor_readonly_and_audit_log_page - Assert...
+FAILED tests/test_ui.py::test_ui_401_returns_to_login_and_403_shows_no_permission
+FAILED tests/test_webhook_statements.py::test_webhook_signature_and_time_window
+FAILED tests/test_webhook_statements.py::test_webhook_event_id_dedupe_persists_across_restart
+FAILED tests/test_webhook_statements.py::test_event_status_monotonic_auth_settled_refund
+FAILED tests/test_webhook_statements.py::test_statement_csv_bom_crlf_quotes_signed_fen_and_version
+FAILED tests/test_webhook_statements.py::test_statement_version_monotonic_and_idempotent
+FAILED tests/test_webhook_statements.py::test_statement_diff_types_and_signed_fen
+================== 27 failed, 3 passed in 315.05s (0:05:15) ===================
+pytest exit code: 1
+EXIT_CODE=1

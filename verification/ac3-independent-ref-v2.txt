@@ -1,0 +1,47 @@
+本文件由真实命令输出整理；仅将本机绝对路径折叠为 <local-path>、回环地址折叠为 <loopback>、长 sha 折叠为 <long-sha>、登录会话令牌折叠为 <session-token-redacted>，未改动测试结论。
+
+AC3 v2 独立复核 verifier（independent-review/verifier，30 用例）参考解黑盒 ref 全量：先在推送源目录从零执行 independent-review/verifier/prepare_blackbox.py 准备 ref/initial 两份运行时副本，再运行 independent-review/verifier/run_verifier.py --target ref
+结果：30 passed / 0 failed in 276.42s (0:04:36)；pytest exit code: 0；进程退出码 0
+完整真实输出：
+IR_TARGET=ref IR_BLACKBOX=<local-path> IR_RUNS=<local-path>
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-8.3.4, pluggy-1.7.0 -- <local-path>
+rootdir: <local-path>
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 30 items
+
+tests/test_contract_rbac.py::test_health_login_shell_and_anonymous_401 PASSED [  3%]
+tests/test_contract_rbac.py::test_role_matrix_is_enforced_by_api PASSED  [  6%]
+tests/test_decisions_audit.py::test_decision_version_required_and_conflict_returns_current PASSED [ 10%]
+tests/test_decisions_audit.py::test_concurrent_two_accountants_one_wins_one_409 PASSED [ 13%]
+tests/test_decisions_audit.py::test_recompute_preserves_decisions_and_writes_audit_including_recompute PASSED [ 16%]
+tests/test_decisions_audit.py::test_reconciliations_list_filters_and_summary_consistency PASSED [ 20%]
+tests/test_ingest.py::test_pagination_follows_all_pages PASSED           [ 23%]
+tests/test_ingest.py::test_repeated_cursor_is_bounded PASSED             [ 26%]
+tests/test_ingest.py::test_sync_by_txid_is_idempotent_and_filters_kept PASSED [ 30%]
+tests/test_ingest.py::test_business_date_is_utc_plus_8_and_float_rejected PASSED [ 33%]
+tests/test_ingest.py::test_webhook_rejects_non_integer_amount PASSED     [ 36%]
+tests/test_legacy_regression.py::test_seed_shape_and_manual_ledger_baseline PASSED [ 40%]
+tests/test_legacy_regression.py::test_manual_ledger_registration_and_validation PASSED [ 43%]
+tests/test_legacy_regression.py::test_legacy_data_survives_sync_statement_and_recompute PASSED [ 46%]
+tests/test_performance.py::test_perf_full_month_sync_request_count_is_constant_and_bounded PASSED [ 50%]
+tests/test_performance.py::test_perf_day_sync_statement_recompute_and_decisions_are_snappy PASSED [ 53%]
+tests/test_ui.py::test_ui_login_roles_navigation_and_logout PASSED       [ 56%]
+tests/test_ui.py::test_ui_reconcile_filters_and_detail_area PASSED       [ 60%]
+tests/test_ui.py::test_ui_decision_buttons_visibility_by_role PASSED     [ 63%]
+tests/test_ui.py::test_ui_confirm_writes_decision_and_version_conflict_refreshes PASSED [ 66%]
+tests/test_ui.py::test_ui_export_diff_csv_bom_header_and_rows PASSED     [ 70%]
+tests/test_ui.py::test_ui_cashier_registers_manual_ledger_and_refund_filter PASSED [ 73%]
+tests/test_ui.py::test_ui_auditor_readonly_and_audit_log_page PASSED     [ 76%]
+tests/test_ui.py::test_ui_401_returns_to_login_and_403_shows_no_permission PASSED [ 80%]
+tests/test_webhook_statements.py::test_webhook_signature_and_time_window PASSED [ 83%]
+tests/test_webhook_statements.py::test_webhook_event_id_dedupe_persists_across_restart PASSED [ 86%]
+tests/test_webhook_statements.py::test_event_status_monotonic_auth_settled_refund PASSED [ 90%]
+tests/test_webhook_statements.py::test_statement_csv_bom_crlf_quotes_signed_fen_and_version PASSED [ 93%]
+tests/test_webhook_statements.py::test_statement_version_monotonic_and_idempotent PASSED [ 96%]
+tests/test_webhook_statements.py::test_statement_diff_types_and_signed_fen PASSED [100%]
+
+======================= 30 passed in 276.42s (0:04:36) ========================
+pytest exit code: 0

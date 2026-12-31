@@ -1,0 +1,23 @@
+独立复核完成摘要 · reviewer-22226 · 订单 22226
+会话 id: 239d6d4e-afbf-4210-9adb-f7844ae351a7
+日期: 2026-12-31
+
+用例数: 30（contract_rbac 2、ingest 5、webhook_statements 6、decisions_audit 4、legacy_regression 3、ui 8、performance 2）
+参考解 ref: 30 passed / 0 failed，261.86s，退出码 0（logs/ref-run.log）
+初始 workspace initial: 3 passed / 27 failed，315.05s，退出码 1（logs/initial-run.log）
+参考解自带旧基线 tests/: 4 passed，3.17s，退出码 0（logs/legacy-baseline.log）
+
+发现（均已在复核过程中由交付侧修复并复跑确认，详见 REPORT.md 第 6 节）:
+1. webhook 对 JSON 数值浮点 amountFen=100.5 返回 200 并截断落库 100（违反金额一律整数分）→ 参考解已修为 400/422。
+2. 手工台账数字字符串 "100"/"100.5"、布尔 true 被 Pydantic 强转接受 → 参考解已修为 422。
+3. REFUND 回调 data.feeFen 正数未按 txnType 归一符号 → contracts/signing.md 增补「金额与手续费口径」，网关夹具与参考解同步修正。
+
+遗留问题: 无未闭环缺陷；未覆盖项与限制见 REPORT.md 第 7 节。
+
+产出路径（仓库相对）:
+  independent-review/REPORT.md
+  independent-review/README.md
+  independent-review/DONE.txt
+  independent-review/reviewer-session-id.txt
+  independent-review/verifier/（runner、独立网关替身、pytest.ini、requirements.txt、README.md、tests/ 8 个测试文件）
+  independent-review/logs/{ref-run,initial-run,legacy-baseline,ref-rerun-fixed}.log

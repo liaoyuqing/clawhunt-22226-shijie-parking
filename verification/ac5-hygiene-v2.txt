@@ -1,0 +1,4 @@
+AC5 v2 卫生扫描：python scripts/hygiene_scan.py（本轮最终状态真实输出，退出码 0；扫描范围含 independent-review/ 与 verification/）
+完整输出：
+scanned files: 153
+hits: 0

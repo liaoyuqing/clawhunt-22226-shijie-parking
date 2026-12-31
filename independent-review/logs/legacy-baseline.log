@@ -1,0 +1,20 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-8.3.4, pluggy-1.7.0 -- <VENV_PYTHON>
+rootdir: <run-dir>
+configfile: .
+plugins: anyio-4.16.0
+collecting ... collected 4 items
+
+<run-dir>/test_legacy_ledger.py::test_health_and_login PASSED              [ 25%]
+<run-dir>/test_legacy_ledger.py::test_old_manual_ledger_is_preserved PASSED [ 50%]
+<run-dir>/test_legacy_ledger.py::test_cashier_can_register_manual_entry PASSED [ 75%]
+<run-dir>/test_legacy_ledger.py::test_seeded_transactions_and_filters PASSED [100%]
+
+============================== warnings summary ===============================
+..\..\..\.venv\Lib\site-packages\starlette\testclient.py:40
+  <VENV_SITE_PACKAGES>\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 4 passed, 1 warning in 3.17s =========================
+EXIT_CODE=0

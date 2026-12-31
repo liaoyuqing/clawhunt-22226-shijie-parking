@@ -1,0 +1,19 @@
+AC1 v2 题包检查：python scripts/check_package.py（本轮最终状态真实输出，退出码 0）
+新增 3 项独立复核检查：独立 verifier 模块 >=5（7 个）、用例函数 >=18（30 个）、独立复核报告含 reviewer-22226 与预期/实际。
+完整输出：
+PASS required files present :: 50 files
+PASS task statement and three feedback rounds :: task/README.md + rounds/r1..r3.md
+PASS verifier test modules >= 5 :: test_contract_and_rbac.py, test_decisions.py, test_ingest.py, test_legacy_regression.py, test_ui.py, test_webhooks.py
+PASS verifier test functions >= 18 :: 21 functions
+PASS independent-review test modules >= 5 :: test_contract_rbac.py, test_decisions_audit.py, test_ingest.py, test_legacy_regression.py, test_performance.py, test_ui.py, test_webhook_statements.py
+PASS independent-review test functions >= 18 :: 30 functions
+PASS independent-review report names reviewer and scope :: 14821 chars
+PASS openapi path count >= 12 :: 13 paths
+PASS contract documents non-empty :: {"openapi.yaml": 19445, "signing.md": 2478, "csv-format.md": 2115, "gateway-api.md": 1574, "env.md": 1972, "ui.md": 2560}
+PASS seed summary lots=3 users=4 manual=90 txns=1200 :: {"lots": 3, "users": 4, "manualLedger": 90, "transactions": 1200, "db": "shijie.db", "gatewayFixture": "gateway_transactions.json"}
+PASS two seed runs produce identical gateway fixtures :: sha256[:16]=4952de0f1893891d
+PASS fixture count 1200 / 3 lots / 30 days :: records=1200 lots=['L01', 'L02', 'L03'] days=30
+PASS fixture has PAY and REFUND :: refunds=150
+PASS fixture has early-morning (+08:00) timestamps :: early=240
+------------------------------------------------------------
+CHECKS 14 PASS 14 FAIL 0

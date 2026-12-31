@@ -12,10 +12,10 @@
 
 | AC | 产物 | 验证与证据 |
 | --- | --- | --- |
-| AC1 完整题包 | task/（任务说明 + 三轮反馈 + 本文件）、workspace/shijie_parking/（初始 workspace）、solution/（参考解 + 补丁脚本 + 设计 + 第二正确实现变体）、verifier/（独立黑盒验收器） | scripts/check_package.py 逐项存在性/契约非空/种子计数检查；verification/ac1-package.txt |
+| AC1 完整题包 | task/（任务说明 + 三轮反馈 + 本文件）、workspace/shijie_parking/（初始 workspace）、solution/（参考解 + 补丁脚本 + 设计 + 第二正确实现变体）、verifier/（原始自测黑盒验收器）、independent-review/（独立复核套件与报告） | scripts/check_package.py 逐项存在性/契约非空/种子计数检查（v2 新增独立复核 3 项）；verification/ac1-package.txt、verification/ac1-package-v2.txt |
 | AC2 可独立启动复现 | workspace 自带 SQLite、模拟网关与锁定依赖；seed 确定性生成 3 车场、1,200 流水 | 干净目录复跑安装、seed 两次、旧基线测试、前端构建、全量 verifier；verification/ac2-clean-run.txt、verification/logs/ |
-| AC3 独立复核的 verifier | verifier/ 仅经 HTTP 与浏览器交互观察；pytest 覆盖功能、回归、对抗、公平性；Playwright 覆盖交互 | verification/ac3-verifier-solution.txt（全部通过）；verifier/README.md、provenance/authoring.md |
-| AC4 反向对照与多实现 | 初始 workspace 与故意削弱的实现应失败；第二个正确实现（CAS 版确认）应全部通过 | verification/ac4-reverse-controls.txt、verification/ac4-variant-cas.txt、verification/ac3-verifier-initial.txt |
+| AC3 独立复核的 verifier | verifier/ 原自测（21 用例）+ independent-review/ 独立复核套件（全新上下文复核代理 reviewer-22226 仅依据 task/ 与 contracts/ 独立设计，未读 solution/ 与旧 verifier 断言）；两者均仅经 HTTP、持久结果与浏览器交互观察；覆盖功能、回归、正确性、对抗、公平性、交互与适用性能 | verification/ac3-verifier-solution.txt、verification/ac3-verifier-initial.txt、verification/ac3-old-ref-v2.txt、verification/ac3-old-initial-v2.txt、verification/ac3-independent-ref-v2.txt、verification/ac3-independent-initial-v2.txt、independent-review/REPORT.md、independent-review/README.md、provenance/authoring.md |
+| AC4 反向对照与多实现 | 初始 workspace 与故意削弱的实现应失败；第二个正确实现（CAS 版确认）应全部通过 | verification/ac4-reverse-controls.txt、verification/ac4-variant-cas.txt、verification/ac3-verifier-initial.txt、verification/ac4-variant-cas-v2.txt、verification/ac3-old-initial-v2.txt、independent-review/logs/initial-run.log |
 | AC5 来源与授权 | provenance/SOURCES.md、LICENSES.md、DEPENDENCIES.md、synthetic-data.md、licenses/、files-manifest.csv | verification/ac5-uniqueness.txt、scripts/uniqueness_check.py、scripts/hygiene_scan.py |
 
 ## verifier 测试与 AC 对应

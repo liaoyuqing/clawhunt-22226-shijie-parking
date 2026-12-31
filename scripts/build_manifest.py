@@ -39,6 +39,10 @@ def classify(relative: Path) -> tuple[str, str, str]:
         if text.endswith(".md"):
             return ("evaluation-docs", "original", CC)
         return ("evaluation-code", "original", MIT)
+    if text.startswith("independent-review/"):
+        if text.endswith((".md", ".txt", ".log")):
+            return ("independent-review-evidence", "original", CC)
+        return ("independent-review-code", "original", MIT)
     return ("other", "original", CC)
 
 

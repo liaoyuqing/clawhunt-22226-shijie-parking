@@ -1,0 +1,63 @@
+本文件由真实命令输出整理；仅将本机绝对路径折叠为 <local-path>、回环地址折叠为 <loopback>、长 sha 折叠为 <long-sha>，未改动测试结论。
+
+AC4 v2 第二正确实现（CAS：决策不用 WRITE_LOCK，改为条件 UPDATE 版本 + 冲突重试；合并进本轮参考解文件后同一套 21 用例，含 3 个 Playwright 交互）
+命令：python verifier/run_all.py --keep（提交 16 个文件：参考解 15 + 变体 1，变体的 reconciliations.py 路由替换参考解同名文件）
+结果：21 passed in 207.62s (0:03:27)；PYTEST_EXIT=0；EXIT=0
+完整真实输出：
+WORKDIR <local-path>
+
+=== apply reference solution ===
+CMD: <local-path> <local-path> --workspace <local-path>
+applied 16 files
+  api/app/cas_decisions.py
+  api/app/deps.py
+  api/app/fen.py
+  api/app/gateway_client.py
+  api/app/lock.py
+  api/app/reconcile.py
+  api/app/routers/ledger.py
+  api/app/routers/reconciliations.py
+  api/app/routers/sync.py
+  api/app/routers/webhooks.py
+  api/app/schemas.py
+  api/app/statements.py
+  api/app/timeutil.py
+  api/app/webhooks.py
+  web/src/App.tsx
+  web/src/styles.css
+EXIT=0
+
+=== seed (python -m app.seed) ===
+CMD: <local-path> -m app.seed
+{"lots": 3, "users": 4, "manualLedger": 90, "transactions": 1200, "db": "shijie.db", "gatewayFixture": "gateway_transactions.json"}
+EXIT=0
+
+=== npm ci ===
+CMD: "<local-path>" ci --no-audit --no-fund
+
+added 67 packages in 5s
+npm warn Unknown env config "minimum-release-age". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+EXIT=0
+
+=== npm run build ===
+CMD: "<local-path>" run build
+
+> shijie-parking-web@0.1.0 build
+> tsc --noEmit && vite build
+
+vite v5.4.11 building for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.31 kB
+dist/assets/index-BdEaGr6y.css    1.60 kB │ gzip:  0.71 kB
+dist/assets/index-BK134OoW.js   157.14 kB │ gzip: 50.34 kB
+✓ built in 2.26s
+npm warn Unknown env config "minimum-release-age". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+EXIT=0
+.....................                                                    [100%]
+21 passed in 207.62s (0:03:27)
+
+PYTEST_EXIT=0
+kept work dir: <local-path>

@@ -1,0 +1,32 @@
+IR_TARGET=ref IR_BLACKBOX=<IR_ROOT>/blackbox IR_RUNS=<IR_ROOT>/verifier/runs
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-8.3.4, pluggy-1.7.0 -- <VENV_PYTHON>
+rootdir: <IR_ROOT>/verifier
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 6 items
+
+tests/test_decisions_audit.py::test_reconciliations_list_filters_and_summary_consistency PASSED [ 16%]
+tests/test_ingest.py::test_pagination_follows_all_pages PASSED           [ 33%]
+tests/test_ingest.py::test_repeated_cursor_is_bounded PASSED             [ 50%]
+tests/test_ingest.py::test_sync_by_txid_is_idempotent_and_filters_kept PASSED [ 66%]
+tests/test_ingest.py::test_business_date_is_utc_plus_8_and_float_rejected FAILED [ 83%]
+tests/test_ingest.py::test_webhook_rejects_non_integer_amount FAILED     [100%]
+
+================================== FAILURES ===================================
+_____________ test_business_date_is_utc_plus_8_and_float_rejected _____________
+tests\test_ingest.py:142: in test_business_date_is_utc_plus_8_and_float_rejected
+    assert r.status_code == 422, "手工台账 amountFen 为字符串期望 422，实际 %s" % r.status_code
+E   AssertionError: 手工台账 amountFen 为字符串期望 422，实际 201
+E   assert 201 == 422
+E    +  where 201 = <Response [201 Created]>.status_code
+___________________ test_webhook_rejects_non_integer_amount ___________________
+tests\test_ingest.py:174: in test_webhook_rejects_non_integer_amount
+    raise AssertionError(
+E   AssertionError: 回调 amountFen 为浮点数 100.5 期望 400/422（金额一律整数分，禁止浮点），实际 HTTP 200；落库记录={'txnId': 'FLOAT-WB-1', 'lotCode': 'L03', 'businessDate': '2027-04-30', 'txnType': 'PAY', 'amountFen': 100, 'signedAmountFen': 100, 'feeFen': 4, 'occurredAt': '2027-04-30T10:00:00+08:00', 'status': 'SETTLED', 'memo': 'float', 'source': 'webhook'}；响应={"eventId":"EV-FLOAT-1","accepted":true,"applied":true,"txnId":"FLOAT-WB-1","status":"SETTLED","recomputed":[]}
+=========================== short test summary info ===========================
+FAILED tests/test_ingest.py::test_business_date_is_utc_plus_8_and_float_rejected
+FAILED tests/test_ingest.py::test_webhook_rejects_non_integer_amount - Assert...
+======================== 2 failed, 4 passed in 37.12s =========================
+pytest exit code: 1
+EXIT_CODE=1

@@ -1,0 +1,77 @@
+AC5 v2 来源与唯一性：python scripts/uniqueness_check.py（本轮最终状态真实输出，退出码 0）
+本轮调整：同一题包副本（暂存/克隆/仓库自身）不参与同级扫描，避免自撞；同级订单目录扫描逻辑不变。
+完整输出：
+SERIES FINGERPRINT
+{
+  "task": "ʯ��ͣ����Ϫ��֧��������ȡ���ս�ص����˹����ˣ�FastAPI + React�����ѣ�",
+  "organisations": [
+    "ʯ��ͣ�����鹹��",
+    "Ϫ��֧�����鹹��",
+    "�ٴ��У��鹹��"
+  ],
+  "lots": [
+    "L01 ʯ�ס���¥ͣ����",
+    "L02 ʯ�ס�����ͣ����",
+    "L03 ʯ�ס���Ժͣ����"
+  ],
+  "transactionIdPattern": "XQ + YYYYMMDD + 4-digit daily sequence",
+  "seedConstants": [
+    "random.Random(20270401)",
+    "random.Random(20270402)",
+    "2027-04-01..2027-04-30",
+    "1200 transactions",
+    "90 manual entries",
+    "4 role accounts"
+  ],
+  "roles": [
+    "cashier",
+    "accountant",
+    "auditor",
+    "admin"
+  ],
+  "routes": [
+    "/health",
+    "/auth/login",
+    "/auth/me",
+    "/lots",
+    "/ledger/manual",
+    "/transactions",
+    "/gateway/sync/transactions",
+    "/gateway/sync/statements",
+    "/reconciliations",
+    "/reconciliations/{lot_code}/{business_date}",
+    "/reconciliations/{lot_code}/{business_date}/decisions",
+    "/audit",
+    "/webhooks/settlement"
+  ],
+  "eventTypes": [
+    "transaction.authorized",
+    "transaction.settled",
+    "transaction.refunded"
+  ],
+  "diffTypes": [
+    "missing_locally",
+    "local_only",
+    "amount_mismatch",
+    "fee_mismatch"
+  ],
+  "decisionTypes": [
+    "CONFIRMED",
+    "WRITTEN_OFF"
+  ],
+  "signature": "HMAC-SHA256(secret, timestamp + '.' + rawBody), 300s window",
+  "csvColumns": [
+    "recordType,statementVersion,businessDate,lotCode,txnId,txnType,occurredAt,status,memo,amountFen,feeFen"
+  ],
+  "fixtureSchema": "shijie.gateway.transactions.v1",
+  "cursorScheme": "urlsafe base64 of 'offset:<n>'",
+  "gatewayPaths": [
+    "/v2/transactions",
+    "/v2/settlement-files/{businessDate}"
+  ]
+}
+sibling files scanned: 145
+same-package copies skipped: none
+central series index file present: no
+domain/route anchor collisions: 0
+Note: no central series index was available in this work root; this snapshot is the comparison basis for later series-level reconciliation.

@@ -1,0 +1,7 @@
+# Verifier runtime pinned to the versions used for the recorded run (CPython 3.12.10 on Windows).
+# The application copy is started by IR_PYTHON (default: the interpreter that runs run_verifier.py).
+# The target application needs its own dependencies (fastapi 0.115.6, uvicorn 0.34.0, etc.) available in that interpreter.
+httpx==0.28.1
+pytest==8.3.4
+playwright==1.64.1
+# playwright needs a Chromium build: python -m playwright install chromium

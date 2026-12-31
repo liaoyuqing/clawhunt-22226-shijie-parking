@@ -33,7 +33,7 @@ def event(event_id: str, event_type: str, lot: str, date: str, txn_id: str, txn_
             "lotCode": lot,
             "txnType": txn_type,
             "amountFen": amount,
-            "feeFen": (amount * 6) // 1000,
+            "feeFen": -((amount * 6) // 1000) if txn_type == "REFUND" else (amount * 6) // 1000,
             "occurredAt": occurred,
             "status": status,
             "memo": "情景演练事件",

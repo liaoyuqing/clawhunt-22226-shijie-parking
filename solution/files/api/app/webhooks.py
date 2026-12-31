@@ -8,6 +8,7 @@ import time
 from sqlalchemy.orm import Session
 
 from . import config
+from .fen import signed_fee_fen, strict_int_fen
 from .models import AuditLog, Transaction, WebhookEvent
 from .reconcile import recompute_reconciliation
 from .timeutil import business_date_of, now_iso
@@ -67,13 +68,19 @@ def handle_webhook(db: Session, raw_body: bytes, headers: dict) -> tuple[int, di
     if status != expected_status:
         raise WebhookError("事件类型与状态不匹配")
     try:
-        occurred = datetime_from_iso(str(data["occurredAt"]))
-        amount_fen = abs(int(data.get("amountFen", 0)))
-        fee_fen = int(data.get("feeFen", 0))
+        datetime_from_iso(str(data["occurredAt"]))
     except (ValueError, TypeError) as exc:
-        raise WebhookError("金额或时间字段无效") from exc
-    if txn_type == "PAY" and amount_fen < 0:
-        raise WebhookError("PAY 金额无效")
+        raise WebhookError("时间字段无效") from exc
+    if "amountFen" not in data or "feeFen" not in data:
+        raise WebhookError("事件缺少 amountFen 或 feeFen")
+    try:
+        raw_amount = strict_int_fen(data["amountFen"], "amountFen")
+        fee_fen = signed_fee_fen(data["feeFen"], txn_type)
+    except ValueError as exc:
+        raise WebhookError("金额与手续费须为整数分，不接受浮点或字符串") from exc
+    if txn_type == "PAY" and raw_amount < 0:
+        raise WebhookError("PAY 金额须为非负整数分")
+    amount_fen = abs(raw_amount)
 
     body_hash = hashlib.sha256(raw_body).hexdigest()
     existing_event = db.get(WebhookEvent, event_id)

@@ -53,6 +53,11 @@ REQUIRED = [
     "verifier/run_all.py",
     "verifier/conftest.py",
     "verifier/fake_gateway.py",
+    "independent-review/REPORT.md",
+    "independent-review/README.md",
+    "independent-review/verifier/run_verifier.py",
+    "independent-review/verifier/gateway_stub.py",
+    "independent-review/verifier/support.py",
     "provenance/SOURCES.md",
     "provenance/LICENSES.md",
     "provenance/DEPENDENCIES.md",
@@ -104,6 +109,18 @@ def main() -> int:
     functions = sum(path.read_text(encoding="utf-8").count("\ndef test_") for path in tests)
     check("verifier test modules >= 5", len(tests) >= 5, ", ".join(path.name for path in tests))
     check("verifier test functions >= 18", functions >= 18, str(functions) + " functions")
+
+    ir_tests = sorted((ROOT / "independent-review" / "verifier" / "tests").glob("test_*.py"))
+    ir_functions = sum(path.read_text(encoding="utf-8").count("\ndef test_") for path in ir_tests)
+    check("independent-review test modules >= 5", len(ir_tests) >= 5, ", ".join(path.name for path in ir_tests))
+    check("independent-review test functions >= 18", ir_functions >= 18, str(ir_functions) + " functions")
+    ir_report = ROOT / "independent-review" / "REPORT.md"
+    report_text = ir_report.read_text(encoding="utf-8") if ir_report.is_file() else ""
+    check(
+        "independent-review report names reviewer and scope",
+        all(marker in report_text for marker in ("reviewer-22226", "solution/", "预期", "实际")),
+        str(len(report_text)) + " chars",
+    )
 
     openapi = (ROOT / "workspace" / "shijie_parking" / "contracts" / "openapi.yaml").read_text(encoding="utf-8")
     paths = [line for line in openapi.splitlines() if line.startswith("  /")]

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import require_roles
+from ..fen import signed_fee_fen, strict_int_fen
 from ..gateway_client import (
     GatewayError,
     fetch_all_transactions,
@@ -71,6 +72,14 @@ def sync_transactions(
     try:
         for lot_code, business_date in targets:
             items, page_count = fetch_all_transactions(lot_code, business_date.isoformat())
+            for item in items:
+                if item.get("txnType") not in ("PAY", "REFUND"):
+                    raise GatewayError("gateway item has invalid txnType")
+                try:
+                    strict_int_fen(item.get("amountFen"), "amountFen")
+                    signed_fee_fen(item.get("feeFen"), item.get("txnType"))
+                except ValueError as exc:
+                    raise GatewayError("gateway item must use integer fen: " + str(exc)) from exc
             fetched.append((lot_code, business_date, items, page_count))
     except GatewayError as exc:
         raise HTTPException(
@@ -94,8 +103,8 @@ def sync_transactions(
                                 lot_code=item.get("lotCode", lot_code),
                                 business_date=business_date_of(occurred_at),
                                 txn_type=item["txnType"],
-                                amount_fen=abs(int(item["amountFen"])),
-                                fee_fen=int(item["feeFen"]),
+                                amount_fen=abs(strict_int_fen(item["amountFen"])),
+                                fee_fen=signed_fee_fen(item["feeFen"], item["txnType"]),
                                 occurred_at=occurred_at,
                                 status=incoming_status,
                                 memo=item.get("memo", ""),
@@ -111,8 +120,8 @@ def sync_transactions(
                             row.lot_code = item.get("lotCode", lot_code)
                             row.business_date = business_date_of(occurred_at)
                             row.txn_type = item["txnType"]
-                            row.amount_fen = abs(int(item["amountFen"]))
-                            row.fee_fen = int(item["feeFen"])
+                            row.amount_fen = abs(strict_int_fen(item["amountFen"]))
+                            row.fee_fen = signed_fee_fen(item["feeFen"], item["txnType"])
                             row.occurred_at = occurred_at
                             row.status = incoming_status
                             row.memo = item.get("memo", "")

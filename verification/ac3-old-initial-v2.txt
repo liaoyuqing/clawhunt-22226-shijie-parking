@@ -1,0 +1,509 @@
+本文件由真实命令输出整理；仅将本机绝对路径折叠为 <local-path>、回环地址折叠为 <loopback>、长 sha 折叠为 <long-sha>，未改动测试结论。
+
+AC4 v2 原始自测反向对照：python verifier/run_all.py --no-solution --keep（不应用参考解，验证初始 workspace 不通过）
+结果：18 failed, 3 passed in 139.41s (0:02:19)；PYTEST_EXIT=1；EXIT=1（预期失败，证明不完整实现不通过）
+完整真实输出：
+WORKDIR <local-path>
+
+=== reverse control: initial workspace (solution not applied) ===
+
+=== seed (python -m app.seed) ===
+CMD: <local-path> -m app.seed
+{"lots": 3, "users": 4, "manualLedger": 90, "transactions": 1200, "db": "shijie.db", "gatewayFixture": "gateway_transactions.json"}
+EXIT=0
+
+=== npm ci ===
+CMD: "<local-path>" ci --no-audit --no-fund
+
+added 67 packages in 6s
+npm warn Unknown env config "minimum-release-age". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+EXIT=0
+
+=== npm run build ===
+CMD: "<local-path>" run build
+
+> shijie-parking-web@0.1.0 build
+> tsc --noEmit && vite build
+
+vite v5.4.11 building for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.31 kB
+dist/assets/index-DE5x7lyY.css    0.99 kB │ gzip:  0.52 kB
+dist/assets/index-CGVj5z1-.js   149.14 kB │ gzip: 47.98 kB
+✓ built in 1.22s
+npm warn Unknown env config "minimum-release-age". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+EXIT=0
+.FFF.FFFFFFF.FFFFFFFF                                                    [100%]
+================================== FAILURES ===================================
+______________________ test_role_matrix_enforced_by_api _______________________
+
+api = <conftest.ApiHandle object at 0x000002E06FEE7260>
+tokens = <session-token-redacted>
+
+    def test_role_matrix_enforced_by_api(api, tokens):
+        with api.client() as client:
+            listed = client.get("/api/reconciliations", headers=auth(tokens["cashier"]))
+            assert listed.status_code == 200
+            assert client.get("/api/reconciliations", headers=auth(tokens["auditor"])).status_code == 200
+>           assert client.get("/api/audit", headers=auth(tokens["cashier"])).status_code == 403
+E           AssertionError: assert 200 == 403
+E            +  where 200 = <Response [200 OK]>.status_code
+E            +    where <Response [200 OK]> = get('/api/audit', headers={'Authorization': 'Bearer btSD-shtnV217QCOBLIZZPlx3pcNCRAUWQrpOfDyjTI'})
+E            +      where get = <httpx.Client object at 0x000002E06FEE7140>.get
+E            +      and   {'Authorization': 'Bearer btSD-shtnV217QCOBLIZZPlx3pcNCRAUWQrpOfDyjTI'} = auth('btSD-shtnV217QCOBLIZZPlx3pcNCRAUWQrpOfDyjTI')
+
+test_contract_and_rbac.py:32: AssertionError
+_______________ test_decision_version_role_and_conflict_payload _______________
+
+api = <conftest.ApiHandle object at 0x000002E06FF94E90>
+tokens = <session-token-redacted>
+
+    def test_decision_version_role_and_conflict_payload(api, tokens):
+        day = "2027-04-10"
+>       txn_id, detail = prepare_diff(api, tokens, day)
+
+test_decisions.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+api = <conftest.ApiHandle object at 0x000002E06FF94E90>
+tokens = <session-token-redacted>
+day = '2027-04-10'
+
+    def prepare_diff(api, tokens, day: str) -> tuple[str, dict]:
+        txn_id = "XQVERIFY-DIFF-" + day.replace("-", "")
+        api.gateway_state.add(
+            {
+                "txnId": txn_id,
+                "lotCode": "L01",
+                "txnType": "PAY",
+                "amountFen": 1800,
+                "feeFen": 10,
+                "occurredAt": day + "T09:30:00+08:00",
+                "status": "SETTLED",
+                "memo": "���ս���",
+            }
+        )
+        with api.client() as client:
+            code, body = import_statement(client, tokens["accountant"], day)
+>           assert code == 200, body
+E           AssertionError: {'detail': {'code': 'invalid_statement', 'message': 'cannot parse statement row'}}
+E           assert 422 == 200
+
+test_decisions.py:24: AssertionError
+_________________ test_two_accountants_same_version_one_wins __________________
+
+api = <conftest.ApiHandle object at 0x000002E06FEFB710>
+tokens = <session-token-redacted>
+
+    def test_two_accountants_same_version_one_wins(api, tokens):
+        day = "2027-04-11"
+>       txn_id, detail = prepare_diff(api, tokens, day)
+
+test_decisions.py:95: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+api = <conftest.ApiHandle object at 0x000002E06FEFB710>
+tokens = <session-token-redacted>
+day = '2027-04-11'
+
+    def prepare_diff(api, tokens, day: str) -> tuple[str, dict]:
+        txn_id = "XQVERIFY-DIFF-" + day.replace("-", "")
+        api.gateway_state.add(
+            {
+                "txnId": txn_id,
+                "lotCode": "L01",
+                "txnType": "PAY",
+                "amountFen": 1800,
+                "feeFen": 10,
+                "occurredAt": day + "T09:30:00+08:00",
+                "status": "SETTLED",
+                "memo": "���ս���",
+            }
+        )
+        with api.client() as client:
+            code, body = import_statement(client, tokens["accountant"], day)
+>           assert code == 200, body
+E           AssertionError: {'detail': {'code': 'invalid_statement', 'message': 'cannot parse statement row'}}
+E           assert 422 == 200
+
+test_decisions.py:24: AssertionError
+_________________ test_full_sync_paginates_without_duplicates _________________
+
+api = <conftest.ApiHandle object at 0x000002E06FEBE6C0>
+tokens = <session-token-redacted>
+gateway = {'base_url': '<loopback>', 'state': <fake_gateway.GatewayState object at 0x000002E06BD9E150>}
+
+    def test_full_sync_paginates_without_duplicates(api, tokens, gateway):
+        state = gateway["state"]
+        with api.client() as client:
+            response = client.post(
+                "/api/gateway/sync/transactions",
+                headers=auth(tokens["accountant"]),
+                json={"dateFrom": "2027-04-01", "dateTo": "2027-04-30"},
+            )
+            assert response.status_code == 200, response.text
+            body = response.json()
+>           assert body["pulled"] == 1200
+E           assert 450 == 1200
+
+test_ingest.py:17: AssertionError
+______________________ test_business_day_uses_utc_plus_8 ______________________
+
+api = <conftest.ApiHandle object at 0x000002E06EB87080>
+tokens = <session-token-redacted>
+gateway = {'base_url': '<loopback>', 'state': <fake_gateway.GatewayState object at 0x000002E06BD9E150>}
+
+    def test_business_day_uses_utc_plus_8(api, tokens, gateway):
+        state = gateway["state"]
+        state.add(
+            {
+                "txnId": "XQVERIFY-EARLY-0001",
+                "lotCode": "L02",
+                "txnType": "PAY",
+                "amountFen": 1234,
+                "feeFen": 7,
+                "occurredAt": "2027-04-02T02:30:00+08:00",
+                "status": "SETTLED",
+                "memo": "�� UTC �ս�",
+            }
+        )
+        with api.client() as client:
+            body = sync_day(client, tokens["accountant"], "L02", "2027-04-02")
+            assert body["pulled"] >= 1
+            april_two = client.get(
+                "/api/transactions",
+                headers=auth(tokens["auditor"]),
+                params={"lotCode": "L02", "businessDate": "2027-04-02", "limit": 1000},
+            ).json()
+            found = [item for item in april_two["items"] if item["txnId"] == "XQVERIFY-EARLY-0001"]
+>           assert len(found) == 1, april_two["total"]
+E           AssertionError: 13
+E           assert 0 == 1
+E            +  where 0 = len([])
+
+test_ingest.py:65: AssertionError
+_______________ test_statement_bom_quotes_signed_fen_zero_diff ________________
+
+api = <conftest.ApiHandle object at 0x000002E06FFD5940>
+tokens = <session-token-redacted>
+gateway = {'base_url': '<loopback>', 'state': <fake_gateway.GatewayState object at 0x000002E06BD9E150>}
+
+    def test_statement_bom_quotes_signed_fen_zero_diff(api, tokens, gateway):
+        state = gateway["state"]
+        day = "2027-04-05"
+        day_rows = [row for row in state.records.values() if business_date_of(row["occurredAt"]) == day]
+        assert any("," in (row.get("memo") or "") for row in day_rows)
+        assert any(row["txnType"] == "REFUND" for row in day_rows)
+        with api.client() as client:
+            code, body = import_statement(client, tokens["accountant"], day)
+>           assert code == 200, body
+E           AssertionError: {'detail': {'code': 'invalid_statement', 'message': 'cannot parse statement row'}}
+E           assert 422 == 200
+
+test_ingest.py:83: AssertionError
+__________________ test_statement_versions_only_move_forward __________________
+
+api = <conftest.ApiHandle object at 0x000002E06FF46540>
+tokens = <session-token-redacted>
+gateway = {'base_url': '<loopback>', 'state': <fake_gateway.GatewayState object at 0x000002E06BD9E150>}
+
+    def test_statement_versions_only_move_forward(api, tokens, gateway):
+        state = gateway["state"]
+        day = "2027-04-05"
+        target = state.rows_for("L01", day)[1]
+        with api.client() as client:
+            code, body = import_statement(client, tokens["accountant"], day)
+>           assert code == 200, body
+E           AssertionError: {'detail': {'code': 'invalid_statement', 'message': 'cannot parse statement row'}}
+E           assert 422 == 200
+
+test_ingest.py:121: AssertionError
+__________________ test_amount_mismatch_is_exact_to_one_fen ___________________
+
+api = <conftest.ApiHandle object at 0x000002E06FFDEDB0>
+tokens = <session-token-redacted>
+gateway = {'base_url': '<loopback>', 'state': <fake_gateway.GatewayState object at 0x000002E06BD9E150>}
+
+    def test_amount_mismatch_is_exact_to_one_fen(api, tokens, gateway):
+        state = gateway["state"]
+        day = "2027-04-06"
+        target = state.rows_for("L03", day)[0]
+        with api.client() as client:
+            code, body = import_statement(client, tokens["accountant"], day)
+>           assert code == 200, body
+E           AssertionError: {'detail': {'code': 'invalid_statement', 'message': 'cannot parse statement row'}}
+E           assert 422 == 200
+
+test_ingest.py:175: AssertionError
+_________ test_repeated_cursor_terminates_without_loss_or_duplicates __________
+
+api = <conftest.ApiHandle object at 0x000002E06FEEC710>
+tokens = <session-token-redacted>
+gateway = {'base_url': '<loopback>', 'state': <fake_gateway.GatewayState object at 0x000002E06BD9E150>}
+
+    def test_repeated_cursor_terminates_without_loss_or_duplicates(api, tokens, gateway):
+        state = gateway["state"]
+        day = "2027-04-03"
+        expected = state.rows_for("L01", day)
+        assert len(expected) >= 10
+        state.repeat_cursor = 2
+        with api.client() as client:
+            body = sync_day(client, tokens["accountant"], "L01", day)
+>           assert body["pulled"] == len(expected)
+E           AssertionError: assert 5 == 14
+E            +  where 14 = len([{'amountFen': 2636, 'feeFen': 15, 'lotCode': 'L01', 'memo': '��ͣ,������', ...}, {'amountFen': 4500, 'feeFen': 27, 'lotCod... 'lotCode': 'L01', 'memo': '��ͣ�Ʒ�', ...}, {'amountFen': 2073, 'feeFen': 12, 'lotCode': 'L01', 'memo': 'ҹ��ⶥ', ...}, ...])
+
+test_ingest.py:206: AssertionError
+___________ test_manual_ledger_survives_sync_statement_and_webhook ____________
+
+api = <conftest.ApiHandle object at 0x000002E06EDFAA50>
+tokens = <session-token-redacted>
+
+    def test_manual_ledger_survives_sync_statement_and_webhook(api, tokens):
+        day = "2027-04-12"
+        with api.client() as client:
+            before = client.get("/api/ledger/manual", headers=auth(tokens["cashier"])).json()
+            assert before["total"] == 90
+            l01_cash_before = client.get(
+                "/api/ledger/manual",
+                headers=auth(tokens["cashier"]),
+                params={"lotCode": "L01", "kind": "cash"},
+            ).json()
+            code, body = import_statement(client, tokens["accountant"], day)
+>           assert code == 200, body
+E           AssertionError: {'detail': {'code': 'invalid_statement', 'message': 'cannot parse statement row'}}
+E           assert 422 == 200
+
+test_legacy_regression.py:24: AssertionError
+_______________ test_cashier_readonly_filters_and_legacy_ledger _______________
+
+api = <conftest.ApiHandle object at 0x000002E06FF69F10>
+tokens = <session-token-redacted>
+browser = <Browser type=<BrowserType name=chromium executable_path=<local-path>> version=156.0.8078.4>
+
+    @pytest.mark.ui
+    def test_cashier_readonly_filters_and_legacy_ledger(api, tokens, browser):
+        day = "2027-04-13"
+        txn_l01 = add_gateway_only(api, day, "L01", "C1", 1800)
+        add_gateway_only(api, day, "L02", "C2", 2200)
+>       publish_statement(api, tokens, day)
+
+test_ui.py:68: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+api = <conftest.ApiHandle object at 0x000002E06FF69F10>
+tokens = <session-token-redacted>
+day = '2027-04-13'
+
+    def publish_statement(api, tokens, day: str) -> None:
+        with api.client() as client:
+            code, body = import_statement(client, tokens["accountant"], day)
+>           assert code == 200, body
+E           AssertionError: {'detail': {'code': 'invalid_statement', 'message': 'cannot parse statement row'}}
+E           assert 422 == 200
+
+test_ui.py:60: AssertionError
+_________________ test_accountant_confirm_conflict_and_export _________________
+
+api = <conftest.ApiHandle object at 0x000002E0702C1C70>
+tokens = <session-token-redacted>
+browser = <Browser type=<BrowserType name=chromium executable_path=<local-path>> version=156.0.8078.4>
+
+    @pytest.mark.ui
+    def test_accountant_confirm_conflict_and_export(api, tokens, browser):
+        day = "2027-04-14"
+        txn_a = add_gateway_only(api, day, "L01", "A1", 1800)
+        txn_b = add_gateway_only(api, day, "L01", "A2", 2800)
+>       publish_statement(api, tokens, day)
+
+test_ui.py:121: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+api = <conftest.ApiHandle object at 0x000002E0702C1C70>
+tokens = <session-token-redacted>
+day = '2027-04-14'
+
+    def publish_statement(api, tokens, day: str) -> None:
+        with api.client() as client:
+            code, body = import_statement(client, tokens["accountant"], day)
+>           assert code == 200, body
+E           AssertionError: {'detail': {'code': 'invalid_statement', 'message': 'cannot parse statement row'}}
+E           assert 422 == 200
+
+test_ui.py:60: AssertionError
+___________________ test_auditor_sees_audit_and_is_readonly ___________________
+
+api = <conftest.ApiHandle object at 0x000002E0702A6F00>
+tokens = <session-token-redacted>
+browser = <Browser type=<BrowserType name=chromium executable_path=<local-path>> version=156.0.8078.4>
+
+    @pytest.mark.ui
+    def test_auditor_sees_audit_and_is_readonly(api, tokens, browser):
+        day = "2027-04-15"
+        txn_id = add_gateway_only(api, day, "L01", "U1", 2100)
+>       publish_statement(api, tokens, day)
+
+test_ui.py:178: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+api = <conftest.ApiHandle object at 0x000002E0702A6F00>
+tokens = <session-token-redacted>
+day = '2027-04-15'
+
+    def publish_statement(api, tokens, day: str) -> None:
+        with api.client() as client:
+            code, body = import_statement(client, tokens["accountant"], day)
+>           assert code == 200, body
+E           AssertionError: {'detail': {'code': 'invalid_statement', 'message': 'cannot parse statement row'}}
+E           assert 422 == 200
+
+test_ui.py:60: AssertionError
+_________________________ test_hmac_window_and_replay _________________________
+
+api = <conftest.ApiHandle object at 0x000002E070300380>
+tokens = <session-token-redacted>
+
+    def test_hmac_window_and_replay(api, tokens):
+        with api.client() as client:
+            before = total_transactions(client, tokens["auditor"])
+            event = make_event(
+                "evt-verify-hmac-1",
+                "transaction.settled",
+                "XQVERIFY-HOOK-0001",
+                "L03",
+                "2027-04-07T10:00:00+08:00",
+                amount_fen=3100,
+                fee_fen=18,
+            )
+            raw = json.dumps(event, ensure_ascii=False).encode("utf-8")
+            good = post_event(client, event, raw=raw)
+            assert good.status_code == 200, good.text
+            receipt = good.json()
+            assert receipt["accepted"] is True
+            assert receipt["applied"] is True
+            assert receipt["txnId"] == "XQVERIFY-HOOK-0001"
+            assert total_transactions(client, tokens["auditor"]) == before + 1
+    
+            headers = sign_headers(raw)
+            tampered = raw.replace(b"3100", b"9900")
+            bad = post_event(client, event, raw=tampered, headers=headers)
+>           assert bad.status_code == 401, bad.text
+E           AssertionError: {"eventId":"evt-verify-hmac-1","accepted":true,"applied":true,"txnId":"XQVERIFY-HOOK-0001","status":"SETTLED"}
+E           assert 200 == 401
+E            +  where 200 = <Response [200 OK]>.status_code
+
+test_webhooks.py:47: AssertionError
+________________ test_same_event_id_different_body_is_rejected ________________
+
+api = <conftest.ApiHandle object at 0x000002E0700417C0>
+tokens = <session-token-redacted>
+
+    def test_same_event_id_different_body_is_rejected(api, tokens):
+        event = make_event(
+            "evt-verify-conflict-1",
+            "transaction.settled",
+            "XQVERIFY-HOOK-0002",
+            "L03",
+            "2027-04-07T11:00:00+08:00",
+            amount_fen=2500,
+            fee_fen=15,
+        )
+        with api.client() as client:
+            before = total_transactions(client, tokens["auditor"])
+            first = post_event(client, event)
+            assert first.status_code == 200, first.text
+            changed = json.loads(json.dumps(event))
+            changed["data"]["amountFen"] = 2600
+            conflict = post_event(client, changed)
+>           assert conflict.status_code == 409, conflict.text
+E           AssertionError: {"eventId":"evt-verify-conflict-1","accepted":true,"applied":true,"txnId":"XQVERIFY-HOOK-0002","status":"SETTLED"}
+E           assert 200 == 409
+E            +  where 200 = <Response [200 OK]>.status_code
+
+test_webhooks.py:81: AssertionError
+__________________ test_out_of_order_events_never_downgrade ___________________
+
+api = <conftest.ApiHandle object at 0x000002E070332AB0>
+tokens = <session-token-redacted>
+gateway = {'base_url': '<loopback>', 'state': <fake_gateway.GatewayState object at 0x000002E06BD9E150>}
+
+    def test_out_of_order_events_never_downgrade(api, tokens, gateway):
+        day = "2027-04-07"
+        with api.client() as client:
+            code, body = import_statement(client, tokens["accountant"], day)
+>           assert code == 200, body
+E           AssertionError: {'detail': {'code': 'invalid_statement', 'message': 'cannot parse statement row'}}
+E           assert 422 == 200
+
+test_webhooks.py:93: AssertionError
+_______________ test_partial_refund_is_negative_and_recomputes ________________
+
+api = <conftest.ApiHandle object at 0x000002E070022360>
+tokens = <session-token-redacted>
+gateway = {'base_url': '<loopback>', 'state': <fake_gateway.GatewayState object at 0x000002E06BD9E150>}
+
+    def test_partial_refund_is_negative_and_recomputes(api, tokens, gateway):
+        state = gateway["state"]
+        day = "2027-04-08"
+        with api.client() as client:
+            code, body = import_statement(client, tokens["accountant"], day)
+>           assert code == 200, body
+E           AssertionError: {'detail': {'code': 'invalid_statement', 'message': 'cannot parse statement row'}}
+E           assert 422 == 200
+
+test_webhooks.py:155: AssertionError
+_______________ test_recompute_keeps_manual_decision_and_audit ________________
+
+api = <conftest.ApiHandle object at 0x000002E07032A7E0>
+tokens = <session-token-redacted>
+gateway = {'base_url': '<loopback>', 'state': <fake_gateway.GatewayState object at 0x000002E06BD9E150>}
+
+    def test_recompute_keeps_manual_decision_and_audit(api, tokens, gateway):
+        state = gateway["state"]
+        day = "2027-04-09"
+        only_id = "XQVERIFY-ONLY-0001"
+        state.add(
+            {
+                "txnId": only_id,
+                "lotCode": "L01",
+                "txnType": "PAY",
+                "amountFen": 1800,
+                "feeFen": 10,
+                "occurredAt": day + "T09:30:00+08:00",
+                "status": "SETTLED",
+                "memo": "���ս���",
+            }
+        )
+        with api.client() as client:
+            code, body = import_statement(client, tokens["accountant"], day)
+>           assert code == 200, body
+E           AssertionError: {'detail': {'code': 'invalid_statement', 'message': 'cannot parse statement row'}}
+E           assert 422 == 200
+
+test_webhooks.py:223: AssertionError
+=========================== short test summary info ===========================
+FAILED test_contract_and_rbac.py::test_role_matrix_enforced_by_api - Assertio...
+FAILED test_decisions.py::test_decision_version_role_and_conflict_payload - A...
+FAILED test_decisions.py::test_two_accountants_same_version_one_wins - Assert...
+FAILED test_ingest.py::test_full_sync_paginates_without_duplicates - assert 4...
+FAILED test_ingest.py::test_business_day_uses_utc_plus_8 - AssertionError: 13
+FAILED test_ingest.py::test_statement_bom_quotes_signed_fen_zero_diff - Asser...
+FAILED test_ingest.py::test_statement_versions_only_move_forward - AssertionE...
+FAILED test_ingest.py::test_amount_mismatch_is_exact_to_one_fen - AssertionEr...
+FAILED test_ingest.py::test_repeated_cursor_terminates_without_loss_or_duplicates
+FAILED test_legacy_regression.py::test_manual_ledger_survives_sync_statement_and_webhook
+FAILED test_ui.py::test_cashier_readonly_filters_and_legacy_ledger - Assertio...
+FAILED test_ui.py::test_accountant_confirm_conflict_and_export - AssertionErr...
+FAILED test_ui.py::test_auditor_sees_audit_and_is_readonly - AssertionError: ...
+FAILED test_webhooks.py::test_hmac_window_and_replay - AssertionError: {"even...
+FAILED test_webhooks.py::test_same_event_id_different_body_is_rejected - Asse...
+FAILED test_webhooks.py::test_out_of_order_events_never_downgrade - Assertion...
+FAILED test_webhooks.py::test_partial_refund_is_negative_and_recomputes - Ass...
+FAILED test_webhooks.py::test_recompute_keeps_manual_decision_and_audit - Ass...
+18 failed, 3 passed in 139.41s (0:02:19)
+
+PYTEST_EXIT=1
+kept work dir: <local-path>
